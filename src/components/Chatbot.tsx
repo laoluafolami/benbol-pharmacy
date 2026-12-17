@@ -343,7 +343,7 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 bg-teal-600 text-white p-4 rounded-full shadow-2xl hover:bg-teal-700 transition-all hover:scale-110 z-50"
+          className="fixed bottom-6 right-6 z-50 rounded-full bg-pine p-4 text-cream shadow-lift ring-1 ring-citrus/40 transition-all hover:scale-105 hover:bg-pine-deep"
           aria-label="Open chat"
         >
           <MessageCircle className="w-6 h-6" />
@@ -351,20 +351,20 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
       )}
 
       {isOpen && (
-        <div className="fixed bottom-6 right-6 w-96 max-w-[calc(100vw-3rem)] bg-white rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden border-2 border-gray-200">
-          <div className="bg-gradient-to-r from-teal-600 to-blue-600 text-white p-4 flex items-center justify-between">
+        <div className="fixed bottom-6 right-6 z-50 flex w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl border border-line bg-paper text-ink shadow-lift">
+          <div className="flex items-center justify-between bg-pine-deep p-4 text-cream">
             <div className="flex items-center space-x-3">
-              <div className="bg-white p-2 rounded-full">
-                <MessageCircle className="w-5 h-5 text-teal-600" />
+              <div className="rounded-full bg-cream p-2">
+                <MessageCircle className="w-5 h-5 text-pine" />
               </div>
               <div>
-                <h3 className="font-semibold">Benbol Pharmacy</h3>
-                <p className="text-xs text-teal-100">Here to help</p>
+                <h3 className="font-display text-lg font-medium leading-none">Benbol Pharmacy</h3>
+                <p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-cream/60">Here to help</p>
               </div>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="hover:bg-white/20 p-2 rounded-lg transition-colors"
+              className="rounded-full p-2 transition-colors hover:bg-cream/10"
               aria-label="Close chat"
             >
               <X className="w-5 h-5" />
@@ -372,57 +372,57 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
           </div>
 
           {showUserForm ? (
-            <div className="flex-1 overflow-y-auto p-4 bg-gray-50 flex flex-col justify-center">
+            <div className="flex flex-1 flex-col justify-center overflow-y-auto bg-paper-2/60 p-5">
               {!confirmStep ? (
                 <form onSubmit={handleUserInfoSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Your Name</label>
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Your Name</label>
                     <input
                       type="text"
                       value={userName}
                       onChange={(e) => setUserName(e.target.value)}
                       placeholder="Enter your name"
                       required
-                      className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+                      className="field text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Your Email</label>
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Your Email</label>
                     <input
                       type="email"
                       value={userEmail}
                       onChange={(e) => setUserEmail(e.target.value)}
                       placeholder="Enter your email"
                       required
-                      className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+                      className="field text-sm"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full bg-teal-600 text-white py-2 rounded-lg font-semibold hover:bg-teal-700 transition-colors"
+                    className="btn-primary w-full"
                   >
                     Continue
                   </button>
                 </form>
               ) : (
                 <div className="space-y-4">
-                  <div className="bg-white p-4 rounded-lg border border-gray-200">
-                    <p className="text-sm text-gray-600 mb-2">Please confirm your information:</p>
+                  <div className="rounded-2xl border border-line bg-paper p-4">
+                    <p className="mb-2 text-sm text-ink-soft">Please confirm your information:</p>
                     <div className="space-y-2">
-                      <p className="text-sm font-semibold text-gray-900">Name: <span className="font-normal">{userName}</span></p>
-                      <p className="text-sm font-semibold text-gray-900">Email: <span className="font-normal">{userEmail}</span></p>
+                      <p className="text-sm font-semibold text-ink">Name: <span className="font-normal">{userName}</span></p>
+                      <p className="text-sm font-semibold text-ink">Email: <span className="font-normal">{userEmail}</span></p>
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={handleConfirmUserInfo}
-                      className="flex-1 bg-teal-600 text-white py-2 rounded-lg font-semibold hover:bg-teal-700 transition-colors"
+                      className="btn-primary flex-1"
                     >
                       Confirm
                     </button>
                     <button
                       onClick={handleEditUserInfo}
-                      className="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-400 transition-colors"
+                      className="btn-ghost flex-1"
                     >
                       Edit
                     </button>
@@ -431,7 +431,7 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
               )}
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 h-96 bg-gray-50">
+            <div className="h-96 flex-1 space-y-4 overflow-y-auto bg-paper-2/60 p-4">
               {messages.map((msg, index) => {
                 // Handle link messages
                 if (msg.message.startsWith('link:')) {
@@ -443,7 +443,7 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
                           setIsOpen(false);
                           onNavigate?.(page);
                         }}
-                        className="max-w-[80%] bg-teal-600 text-white rounded-2xl px-4 py-3 rounded-bl-none hover:bg-teal-700 transition-colors font-semibold flex items-center space-x-2 group"
+                        className="group flex max-w-[80%] items-center space-x-2 rounded-2xl rounded-bl-none bg-pine px-4 py-3 font-semibold text-cream transition-colors hover:bg-pine-deep"
                       >
                         <span className="text-sm leading-relaxed">{label}</span>
                         <ExternalLink className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -457,8 +457,8 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
                   const suggestions = msg.message.replace('suggestions:', '').split('|');
                   return (
                     <div key={index} className="flex justify-start">
-                      <div className="max-w-[80%] bg-white text-gray-800 border border-gray-200 rounded-2xl px-4 py-3 rounded-bl-none">
-                        <p className="text-xs font-semibold text-gray-600 mb-2">💡 Quick suggestions:</p>
+                      <div className="max-w-[80%] rounded-2xl rounded-bl-none border border-line bg-paper px-4 py-3 text-ink">
+                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-soft">💡 Quick suggestions:</p>
                         <div className="space-y-2">
                           {suggestions.map((suggestion, idx) => (
                             <button
@@ -470,7 +470,7 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
                                   document.querySelector('input[placeholder="Type your message..."]')?.dispatchEvent(event);
                                 }, 100);
                               }}
-                              className="block w-full text-left text-sm px-3 py-2 rounded-lg bg-gray-50 hover:bg-teal-50 text-gray-700 hover:text-teal-700 transition-colors border border-gray-200 hover:border-teal-300"
+                              className="block w-full rounded-xl border border-line bg-paper px-3 py-2 text-left text-sm text-ink transition-colors hover:border-pine hover:bg-pine/5"
                             >
                               {suggestion}
                             </button>
@@ -487,8 +487,8 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
                     <div
                       className={`max-w-[80%] rounded-2xl px-4 py-3 ${
                         msg.sender === 'user'
-                          ? 'bg-teal-600 text-white rounded-br-none'
-                          : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'
+                          ? 'rounded-br-none bg-pine text-cream'
+                          : 'rounded-bl-none border border-line bg-paper text-ink'
                       }`}
                     >
                       <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.message}</p>
@@ -501,7 +501,7 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
           )}
 
           {!showUserForm && (
-            <div className="p-4 bg-white border-t border-gray-200">
+            <div className="border-t border-line bg-paper p-3">
               <div className="flex space-x-2">
                 <input
                   type="text"
@@ -509,12 +509,12 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
                   onChange={(e) => setInputMessage(e.target.value)}
                   onKeyPress={handleKeyPress}
                   placeholder="Type your message..."
-                  className="flex-1 px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+                  className="field flex-1 text-sm"
                 />
                 <button
                   onClick={handleSendMessage}
                   disabled={!inputMessage.trim()}
-                  className="bg-teal-600 text-white p-3 rounded-lg hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="rounded-xl bg-pine p-3 text-cream transition-colors hover:bg-pine-deep disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Send message"
                 >
                   <Send className="w-5 h-5" />

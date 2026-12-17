@@ -1,185 +1,254 @@
-import { Target, Heart, Award, Users } from 'lucide-react';
+import { Target, Heart, Award, Users, ArrowUpRight, MapPin } from 'lucide-react';
+import PageIntro from '../components/PageIntro';
 
-export default function AboutPage() {
-  const values = [
-    {
-      icon: Heart,
-      title: 'Patient-Centered Care',
-      description: 'We prioritize your health and wellbeing above all else, providing personalized attention to each customer.',
-    },
-    {
-      icon: Award,
-      title: 'Professional Excellence',
-      description: 'Our team of licensed pharmacists maintains the highest standards of pharmaceutical care and expertise.',
-    },
-    {
-      icon: Users,
-      title: 'Community Focus',
-      description: 'We are deeply committed to serving our community and building lasting relationships with our customers.',
-    },
-    {
-      icon: Target,
-      title: 'Quality Assurance',
-      description: 'We source only the highest quality products and ensure strict adherence to safety standards.',
-    },
-  ];
+interface AboutPageProps {
+  onNavigate?: (page: string) => void;
+}
 
-  const team = [
-    {
-      name: 'Dr. Emmanuel Benbol',
-      role: 'Chief Pharmacist',
-      credentials: 'PharmD, RPh',
-      description: 'Over 15 years of experience in community pharmacy and pharmaceutical care.',
-    },
-    {
-      name: 'Pharm. Joy Adebayo',
-      role: 'Senior Pharmacist',
-      credentials: 'B.Pharm, RPh',
-      description: 'Specializes in medication therapy management and patient counseling.',
-    },
-    {
-      name: 'Pharm. David Okafor',
-      role: 'Clinical Pharmacist',
-      credentials: 'PharmD, RPh',
-      description: 'Expert in chronic disease management and pharmaceutical consultation.',
-    },
-  ];
+const values = [
+  {
+    icon: Heart,
+    title: 'Patient-Centered Care',
+    description: 'We prioritize your health and wellbeing above all else, providing personalized attention to each customer.',
+  },
+  {
+    icon: Award,
+    title: 'Professional Excellence',
+    description: 'Our team of licensed pharmacists maintains the highest standards of pharmaceutical care and expertise.',
+  },
+  {
+    icon: Users,
+    title: 'Community Focus',
+    description: 'We are deeply committed to serving our community and building lasting relationships with our customers.',
+  },
+  {
+    icon: Target,
+    title: 'Quality Assurance',
+    description: 'We source only the highest quality products and ensure strict adherence to safety standards.',
+  },
+];
 
+const team = [
+  {
+    name: 'Dr. Emmanuel Benbol',
+    role: 'Chief Pharmacist',
+    credentials: 'PharmD, RPh',
+    description: 'Over 15 years of experience in community pharmacy and pharmaceutical care.',
+  },
+  {
+    name: 'Pharm. Joy Adebayo',
+    role: 'Senior Pharmacist',
+    credentials: 'B.Pharm, RPh',
+    description: 'Specializes in medication therapy management and patient counseling.',
+  },
+  {
+    name: 'Pharm. David Okafor',
+    role: 'Clinical Pharmacist',
+    credentials: 'PharmD, RPh',
+    description: 'Expert in chronic disease management and pharmaceutical consultation.',
+  },
+];
+
+const stats = [
+  { value: '15+', label: 'Years of experience' },
+  { value: '5000+', label: 'Satisfied customers' },
+  { value: '100%', label: 'Licensed & certified' },
+];
+
+export default function AboutPage({ onNavigate }: AboutPageProps) {
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900">
-      {/* Hero Banner with Animation */}
-      <section className="relative bg-gradient-to-br from-purple-600 via-indigo-700 to-blue-800 overflow-hidden py-12">
-        {/* Animated Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-          }}></div>
-        </div>
+    <div>
+      <PageIntro
+        eyebrow="About us — Our story"
+        title={
+          <>
+            Committed to excellence in <em className="italic text-citrus">pharmaceutical care.</em>
+          </>
+        }
+        description="Founded with a vision to provide accessible, professional pharmaceutical care to our community, Benbol Pharmacy has grown to become a trusted name in healthcare services."
+      />
 
-        {/* Floating Icons Animation */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <Heart className="absolute top-10 left-10 w-8 h-8 text-white/20 animate-bounce" style={{ animationDelay: '0s', animationDuration: '3s' }} />
-          <Award className="absolute top-20 right-20 w-10 h-10 text-white/20 animate-bounce" style={{ animationDelay: '1s', animationDuration: '4s' }} />
-          <Users className="absolute bottom-10 left-1/4 w-6 h-6 text-white/20 animate-bounce" style={{ animationDelay: '2s', animationDuration: '3.5s' }} />
-          <Target className="absolute bottom-20 right-1/3 w-7 h-7 text-white/20 animate-bounce" style={{ animationDelay: '0.5s', animationDuration: '4.5s' }} />
-        </div>
-
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-block mb-3 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-sm font-semibold text-white animate-fade-in">
-              🏥 Our Story
+      {/* ============================== STORY ============================== */}
+      <section className="py-16 sm:py-24">
+        <div className="wrap grid items-center gap-14 lg:grid-cols-2">
+          <div>
+            <p className="eyebrow">Our story</p>
+            <h2 className="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+              A community pharmacy, built on <em className="italic text-pine dark:text-citrus">genuine compassion.</em>
+            </h2>
+            <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-soft">
+              <p>
+                Founded with a vision to provide accessible, professional pharmaceutical care to our community,
+                Benbol Pharmacy has grown to become a trusted name in healthcare services.
+              </p>
+              <p>
+                Our journey began with a simple mission: to ensure that every person who walks through our doors
+                receives not just medications, but comprehensive care, expert guidance, and genuine compassion.
+              </p>
+              <p>
+                Today, we continue to uphold these values while expanding our services to meet the evolving
+                healthcare needs of our community. From prescription medications to wellness products, mobility
+                aids to skincare solutions, we are here to support your health journey every step of the way.
+              </p>
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 animate-fade-in">About Us</h1>
-            <p className="text-lg md:text-xl text-purple-50 leading-relaxed animate-fade-in">
-              Committed to excellence in pharmaceutical care.
+          </div>
+
+          <div className="relative">
+            <div className="absolute -left-4 -top-4 h-full w-full rounded-[2rem] border border-line" aria-hidden="true" />
+            <img
+              src="https://images.pexels.com/photos/356054/pexels-photo-356054.jpeg?auto=compress&cs=tinysrgb&w=900"
+              alt="Modern pharmacy storefront"
+              loading="lazy"
+              className="relative aspect-[4/3] w-full rounded-[2rem] object-cover shadow-lift"
+            />
+            <div className="absolute -bottom-6 left-6 flex items-center gap-2.5 rounded-full bg-pine-deep px-5 py-3 text-cream shadow-seal">
+              <MapPin className="h-4 w-4 text-citrus" aria-hidden="true" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">Sangotedo, Lagos</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================== MISSION & VISION ============================== */}
+      <section className="border-y border-line bg-paper-2/40 py-16 sm:py-24">
+        <div className="wrap">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow justify-center">What drives us</p>
+            <h2 className="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+              Our mission &amp; vision
+            </h2>
+          </div>
+
+          <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
+            <div className="relative overflow-hidden rounded-3xl bg-pine-deep p-8 text-cream shadow-lift sm:p-10">
+              <div className="dotgrid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+              <div className="relative">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-citrus text-pine-deep">
+                  <Target className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-6 font-display text-2xl font-medium sm:text-3xl">
+                  Our <em className="italic text-citrus">Mission</em>
+                </h3>
+                <p className="mt-4 text-base leading-relaxed text-cream/75">
+                  To provide exceptional pharmaceutical care and quality health products while building lasting
+                  relationships with our customers through personalized service, professional expertise, and
+                  unwavering commitment to their wellbeing.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-line p-8 sm:p-10">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-pine/10 text-pine dark:bg-citrus/15 dark:text-citrus">
+                <Award className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-6 font-display text-2xl font-medium sm:text-3xl">
+                Our <em className="italic text-pine dark:text-citrus">Vision</em>
+              </h3>
+              <p className="mt-4 text-base leading-relaxed text-ink-soft">
+                To be the most trusted and preferred community pharmacy, recognized for our excellence in
+                pharmaceutical care, innovation in health services, and positive impact on the health and wellness
+                of the communities we serve.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================== VALUES ============================== */}
+      <section className="py-16 sm:py-24">
+        <div className="wrap">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="eyebrow">What we stand for</p>
+              <h2 className="mt-4 max-w-xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+                Our core <em className="italic text-pine dark:text-citrus">values</em>
+              </h2>
+            </div>
+            <p className="max-w-sm text-base leading-relaxed text-ink-soft">
+              The principles that guide everything we do — at the counter and in the community.
             </p>
           </div>
-        </div>
-      </section>
 
-      <section className="py-16">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">Our Story</h2>
-              <div className="space-y-4 text-gray-700 dark:text-gray-300 leading-relaxed">
-                <p>
-                  Founded with a vision to provide accessible, professional pharmaceutical care to our community,
-                  Benbol Pharmacy has grown to become a trusted name in healthcare services.
-                </p>
-                <p>
-                  Our journey began with a simple mission: to ensure that every person who walks through our doors
-                  receives not just medications, but comprehensive care, expert guidance, and genuine compassion.
-                </p>
-                <p>
-                  Today, we continue to uphold these values while expanding our services to meet the evolving
-                  healthcare needs of our community. From prescription medications to wellness products, mobility
-                  aids to skincare solutions, we are here to support your health journey every step of the way.
-                </p>
-              </div>
-            </div>
-            <div>
-              <img
-                src="https://images.pexels.com/photos/356054/pexels-photo-356054.jpeg?auto=compress&cs=tinysrgb&w=800"
-                alt="Modern pharmacy storefront"
-                className="rounded-2xl shadow-lg"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-16 bg-gray-50 dark:bg-gray-800">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Our Mission & Vision</h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
-              <div className="bg-teal-100 dark:bg-teal-900 w-16 h-16 rounded-lg flex items-center justify-center mb-4">
-                <Target className="w-8 h-8 text-teal-600 dark:text-teal-400" />
-              </div>
-              <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Our Mission</h3>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                To provide exceptional pharmaceutical care and quality health products while building lasting
-                relationships with our customers through personalized service, professional expertise, and
-                unwavering commitment to their wellbeing.
-              </p>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
-              <div className="bg-blue-100 dark:bg-blue-900 w-16 h-16 rounded-lg flex items-center justify-center mb-4">
-                <Award className="w-8 h-8 text-blue-600 dark:text-blue-400" />
-              </div>
-              <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Our Vision</h3>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                To be the most trusted and preferred community pharmacy, recognized for our excellence in
-                pharmaceutical care, innovation in health services, and positive impact on the health and
-                wellness of the communities we serve.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-16">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Our Core Values</h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300">The principles that guide everything we do</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {values.map((value, index) => (
-              <div key={index} className="text-center">
-                <div className="bg-teal-100 dark:bg-teal-900 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <value.icon className="w-10 h-10 text-teal-600 dark:text-teal-400" />
+              <div key={value.title} className="border-t border-line pt-6">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-pine/10 text-pine dark:bg-citrus/15 dark:text-citrus">
+                    <value.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-display text-sm text-ink-soft">0{index + 1}</span>
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">{value.title}</h3>
-                <p className="text-gray-600 dark:text-gray-300 leading-relaxed">{value.description}</p>
+                <h3 className="mt-5 font-display text-xl font-medium leading-tight">{value.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">{value.description}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="py-16 bg-gradient-to-br from-teal-600 to-blue-700 text-white">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-4xl font-bold mb-4">Why Choose Benbol Pharmacy?</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12 max-w-5xl mx-auto">
+      {/* ============================== TEAM ============================== */}
+      <section className="border-y border-line bg-paper-2/40 py-16 sm:py-24">
+        <div className="wrap">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
-              <div className="text-5xl font-bold mb-2">15+</div>
-              <p className="text-teal-100 text-lg">Years of Experience</p>
+              <p className="eyebrow">The people behind the counter</p>
+              <h2 className="mt-4 max-w-xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+                Meet our <em className="italic text-pine dark:text-citrus">pharmacists</em>
+              </h2>
             </div>
+            <p className="max-w-sm text-base leading-relaxed text-ink-soft">
+              Licensed, experienced and always happy to answer a question about your medication.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {team.map((member) => (
+              <article key={member.name} className="flex flex-col rounded-3xl border border-line bg-paper p-8">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-pine-deep font-display text-lg text-citrus">
+                  {member.name.split(' ').filter((w) => !w.endsWith('.')).slice(-2).map((w) => w[0]).join('')}
+                </span>
+                <h3 className="mt-6 font-display text-xl font-medium leading-tight">{member.name}</h3>
+                <p className="mt-1 text-sm font-semibold text-pine dark:text-citrus">{member.role}</p>
+                <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+                  {member.credentials}
+                </p>
+                <p className="mt-4 text-sm leading-relaxed text-ink-soft">{member.description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============================== STATS BAND ============================== */}
+      <section className="relative overflow-hidden bg-pine text-cream">
+        <div className="dotgrid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+        <div className="wrap relative py-16 sm:py-20">
+          <div className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:items-center">
             <div>
-              <div className="text-5xl font-bold mb-2">5000+</div>
-              <p className="text-teal-100 text-lg">Satisfied Customers</p>
+              <p className="eyebrow text-cream/70">Why choose Benbol</p>
+              <h2 className="mt-4 max-w-md font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+                Why choose <em className="italic text-citrus">Benbol Pharmacy?</em>
+              </h2>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button onClick={() => onNavigate?.('appointment')} className="btn-light">
+                  Book a consultation
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button onClick={() => onNavigate?.('contact')} className="btn-outline-light">
+                  Visit us
+                </button>
+              </div>
             </div>
-            <div>
-              <div className="text-5xl font-bold mb-2">100%</div>
-              <p className="text-teal-100 text-lg">Licensed & Certified</p>
-            </div>
+            <dl className="grid grid-cols-3 gap-6">
+              {stats.map((stat) => (
+                <div key={stat.label} className="border-t border-cream/15 pt-6">
+                  <dd className="font-display text-4xl font-medium text-cream sm:text-5xl">{stat.value}</dd>
+                  <dt className="mt-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-cream/65">
+                    {stat.label}
+                  </dt>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>

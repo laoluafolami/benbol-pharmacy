@@ -1,458 +1,445 @@
-import { Pill, Stethoscope, Heart, Users, Accessibility, Sparkles, ArrowRight, Phone, Clock, Shield, Syringe, TestTube, Activity, Thermometer, Baby, Briefcase } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import {
+  Pill, Stethoscope, Heart, Users, Accessibility, Sparkles, ArrowRight, Phone, Clock, Shield,
+  Syringe, TestTube, Activity, Thermometer, Baby, Briefcase, ArrowUpRight, Quote,
+} from 'lucide-react';
+import { CSSProperties, useEffect, useState } from 'react';
 import { keepDatabaseAlive } from '../lib/keepAlive';
 
 interface HomePageProps {
   onNavigate: (page: string) => void;
 }
 
+const heroImages = [
+  { url: '/carousel-1.jpg', alt: 'Benbol Pharmacy - Professional pharmaceutical services' },
+  { url: '/carousel-2.jpg', alt: 'Expert pharmacist ready to assist you' },
+  { url: '/carousel-3.jpg', alt: 'Quality healthcare and patient care' },
+  { url: '/carousel-4.jpg', alt: 'Comprehensive pharmacy services' },
+  { url: '/carousel-5.jpg', alt: 'Your trusted healthcare partner' },
+];
+
+const services = [
+  {
+    icon: Pill,
+    title: 'Prescription Medications',
+    description: 'Fast and accurate prescription filling with expert consultation.',
+    image: '/prescription-medications.jpg',
+  },
+  {
+    icon: Heart,
+    title: 'OTC Products',
+    description: 'Wide range of over-the-counter medications and health products.',
+    image: 'https://images.pexels.com/photos/4386466/pexels-photo-4386466.jpeg?auto=compress&cs=tinysrgb&w=400',
+  },
+  {
+    icon: Sparkles,
+    title: 'Vitamins & Supplements',
+    description: 'Quality vitamins and nutritional supplements for your wellness.',
+    image: 'https://images.pexels.com/photos/3683098/pexels-photo-3683098.jpeg?auto=compress&cs=tinysrgb&w=400',
+  },
+  {
+    icon: Accessibility,
+    title: 'Walking Aids',
+    description: 'Mobility equipment and walking aids for enhanced independence.',
+    image: '/walking-aids.jpg',
+  },
+  {
+    icon: Stethoscope,
+    title: 'Pharmaceutical Counselling',
+    description: 'Professional guidance on medication usage and health concerns.',
+    image: '/pharmaceutical-counselling.jpg',
+  },
+  {
+    icon: Sparkles,
+    title: 'Skin Care',
+    description: 'Premium skincare products and expert advice for healthy skin.',
+    image: '/skin-care-products.jpg',
+  },
+  {
+    icon: Syringe,
+    title: 'Immunization Services',
+    description: 'Flu shots, travel vaccines, and routine immunizations.',
+    image: '/immunization-services.jpg',
+  },
+  {
+    icon: TestTube,
+    title: 'Health Screenings',
+    description: 'Blood pressure, glucose monitoring, and cholesterol testing.',
+    image: 'https://images.pexels.com/photos/4226769/pexels-photo-4226769.jpeg?auto=compress&cs=tinysrgb&w=400',
+  },
+  {
+    icon: Activity,
+    title: 'Chronic Disease Management',
+    description: 'Support for diabetes, hypertension, and other chronic conditions.',
+    image: 'https://images.pexels.com/photos/7659564/pexels-photo-7659564.jpeg?auto=compress&cs=tinysrgb&w=400',
+  },
+  {
+    icon: Thermometer,
+    title: 'Medical Equipment',
+    description: 'Blood pressure monitors, thermometers, and diagnostic tools.',
+    image: 'https://images.pexels.com/photos/3825527/pexels-photo-3825527.jpeg?auto=compress&cs=tinysrgb&w=400',
+  },
+  {
+    icon: Baby,
+    title: 'Mother & Baby Care',
+    description: 'Prenatal vitamins, baby products, and maternal health support.',
+    image: 'https://images.pexels.com/photos/3845456/pexels-photo-3845456.jpeg?auto=compress&cs=tinysrgb&w=400',
+  },
+  {
+    icon: Briefcase,
+    title: 'Corporate Wellness',
+    description: 'Health programs and pharmaceutical services for businesses.',
+    image: 'https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=400',
+  },
+];
+
+const trustPoints = [
+  { icon: Shield, title: 'Licensed & Certified', text: 'Fully licensed pharmacy with certified pharmacists' },
+  { icon: Clock, title: 'Opening Hours', text: 'Monday to Saturday, 8:00 AM – 8:00 PM' },
+  { icon: Users, title: 'Expert Care', text: 'Experienced pharmacists dedicated to your health' },
+];
+
+const carePoints = [
+  { icon: Shield, title: 'Licensed Professionals', text: 'All our pharmacists are fully licensed and certified' },
+  { icon: Heart, title: 'Patient-Centered Approach', text: 'Your health and wellbeing are our top priorities' },
+  { icon: Users, title: 'Community Focused', text: 'Proud to serve our local community with dedication' },
+];
+
+const testimonials = [
+  {
+    name: 'Sarah Johnson',
+    text: 'Benbol Pharmacy has been my go-to pharmacy for years. The staff is knowledgeable, friendly, and always willing to answer my questions.',
+    rating: 5,
+  },
+  {
+    name: 'Michael Chen',
+    text: 'The pharmaceutical counselling service is exceptional. They take time to explain everything clearly and ensure I understand my medications.',
+    rating: 5,
+  },
+  {
+    name: 'Grace Okonkwo',
+    text: 'Professional service and great selection of products. I especially appreciate their walking aids section for my elderly mother.',
+    rating: 5,
+  },
+];
+
+const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
+
 export default function HomePage({ onNavigate }: HomePageProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-  const heroImages = [
-    {
-      url: '/carousel-1.jpg',
-      alt: 'Benbol Pharmacy - Professional pharmaceutical services'
-    },
-    {
-      url: '/carousel-2.jpg',
-      alt: 'Expert pharmacist ready to assist you'
-    },
-    {
-      url: '/carousel-3.jpg',
-      alt: 'Quality healthcare and patient care'
-    },
-    {
-      url: '/carousel-4.jpg',
-      alt: 'Comprehensive pharmacy services'
-    },
-    {
-      url: '/carousel-5.jpg',
-      alt: 'Your trusted healthcare partner'
-    }
-  ];
 
   useEffect(() => {
     // Keep database alive on page load
     keepDatabaseAlive();
 
-    // Carousel rotation
     const interval = setInterval(() => {
       setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length);
     }, 5000);
 
     return () => clearInterval(interval);
   }, []);
-  const services = [
-    {
-      icon: Pill,
-      title: 'Prescription Medications',
-      description: 'Fast and accurate prescription filling with expert consultation.',
-      color: 'from-blue-500 to-blue-600',
-      image: '/prescription-medications.jpg'
-    },
-    {
-      icon: Heart,
-      title: 'OTC Products',
-      description: 'Wide range of over-the-counter medications and health products.',
-      color: 'from-red-500 to-pink-600',
-      image: 'https://images.pexels.com/photos/4386466/pexels-photo-4386466.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      icon: Sparkles,
-      title: 'Vitamins & Supplements',
-      description: 'Quality vitamins and nutritional supplements for your wellness.',
-      color: 'from-yellow-500 to-orange-600',
-      image: 'https://images.pexels.com/photos/3683098/pexels-photo-3683098.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      icon: Accessibility,
-      title: 'Walking Aids',
-      description: 'Mobility equipment and walking aids for enhanced independence.',
-      color: 'from-purple-500 to-purple-600',
-      image: '/walking-aids.jpg'
-    },
-    {
-      icon: Stethoscope,
-      title: 'Pharmaceutical Counselling',
-      description: 'Professional guidance on medication usage and health concerns.',
-      color: 'from-teal-500 to-cyan-600',
-      image: '/pharmaceutical-counselling.jpg'
-    },
-    {
-      icon: Sparkles,
-      title: 'Skin Care',
-      description: 'Premium skincare products and expert advice for healthy skin.',
-      color: 'from-pink-500 to-rose-600',
-      image: '/skin-care-products.jpg'
-    },
-    {
-      icon: Syringe,
-      title: 'Immunization Services',
-      description: 'Flu shots, travel vaccines, and routine immunizations.',
-      color: 'from-green-500 to-emerald-600',
-      image: '/immunization-services.jpg'
-    },
-    {
-      icon: TestTube,
-      title: 'Health Screenings',
-      description: 'Blood pressure, glucose monitoring, and cholesterol testing.',
-      color: 'from-indigo-500 to-blue-600',
-      image: 'https://images.pexels.com/photos/4226769/pexels-photo-4226769.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      icon: Activity,
-      title: 'Chronic Disease Management',
-      description: 'Support for diabetes, hypertension, and other chronic conditions.',
-      color: 'from-red-500 to-orange-600',
-      image: 'https://images.pexels.com/photos/7659564/pexels-photo-7659564.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      icon: Thermometer,
-      title: 'Medical Equipment',
-      description: 'Blood pressure monitors, thermometers, and diagnostic tools.',
-      color: 'from-cyan-500 to-teal-600',
-      image: 'https://images.pexels.com/photos/3825527/pexels-photo-3825527.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      icon: Baby,
-      title: 'Mother & Baby Care',
-      description: 'Prenatal vitamins, baby products, and maternal health support.',
-      color: 'from-pink-400 to-pink-600',
-      image: 'https://images.pexels.com/photos/3845456/pexels-photo-3845456.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-    {
-      icon: Briefcase,
-      title: 'Corporate Wellness',
-      description: 'Health programs and pharmaceutical services for businesses.',
-      color: 'from-gray-600 to-gray-700',
-      image: 'https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=400'
-    },
-  ];
-
-  const testimonials = [
-    {
-      name: 'Sarah Johnson',
-      text: 'Benbol Pharmacy has been my go-to pharmacy for years. The staff is knowledgeable, friendly, and always willing to answer my questions.',
-      rating: 5,
-    },
-    {
-      name: 'Michael Chen',
-      text: 'The pharmaceutical counselling service is exceptional. They take time to explain everything clearly and ensure I understand my medications.',
-      rating: 5,
-    },
-    {
-      name: 'Grace Okonkwo',
-      text: 'Professional service and great selection of products. I especially appreciate their walking aids section for my elderly mother.',
-      rating: 5,
-    },
-  ];
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section with Dynamic Images */}
-      <section className="relative bg-gradient-to-br from-teal-600 via-blue-700 to-indigo-800 overflow-hidden">
-        {/* Animated Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-          }}></div>
+    <div>
+      {/* ============================== HERO ============================== */}
+      <section className="relative overflow-hidden bg-pine-deep text-cream">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div className="dotgrid absolute inset-0 opacity-50" />
+          <div className="absolute -left-40 top-1/3 h-[520px] w-[520px] rounded-full bg-citrus/10 blur-3xl" />
+          <div className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-sage/10 blur-3xl" />
         </div>
 
-        <div className="container mx-auto px-4 py-16 lg:py-24 pb-20 lg:pb-28">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center relative z-10">
-            {/* Content */}
-            <div className="max-w-2xl text-white">
-              <div className="inline-block mb-3 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-sm font-semibold">
-                ✨ Your Health, Our Priority
-              </div>
-              <h1 className="text-4xl md:text-6xl font-bold mb-4 leading-tight animate-fade-in">
-                Excellence in
-                <span className="block text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-yellow-200 to-white">
-                  Pharmaceutical Care
-                </span>
-              </h1>
-              <p className="text-lg md:text-xl mb-5 leading-relaxed text-teal-50">
-                Trusted by thousands for quality medications, expert consultation, and compassionate care.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 mb-4">
-                <button
-                  onClick={() => {
-                    onNavigate('appointment');
-                  }}
-                  className="group bg-white text-teal-700 px-8 py-3 rounded-xl font-bold text-lg hover:bg-yellow-300 transition-all hover:scale-105 shadow-2xl flex items-center justify-center space-x-2"
-                >
-                  <span>Book Consultation</span>
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </button>
-                <button
-                  onClick={() => {
-                    onNavigate('refill');
-                  }}
-                  className="bg-white/10 backdrop-blur-sm border-2 border-white text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-white hover:text-teal-700 transition-all hover:scale-105 shadow-2xl"
-                >
-                  Refill Prescription
-                </button>
-              </div>
-              
-              {/* Quick Stats */}
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/20">
-                <div>
-                  <div className="text-2xl md:text-3xl font-bold text-yellow-300">15+</div>
-                  <div className="text-xs md:text-sm text-teal-100">Years Experience</div>
-                </div>
-                <div>
-                  <div className="text-2xl md:text-3xl font-bold text-yellow-300">5000+</div>
-                  <div className="text-xs md:text-sm text-teal-100">Happy Customers</div>
-                </div>
-                <div>
-                  <div className="text-2xl md:text-3xl font-bold text-yellow-300">24/7</div>
-                  <div className="text-xs md:text-sm text-teal-100">Support Available</div>
-                </div>
-              </div>
+        <div className="wrap relative grid items-center gap-14 py-16 lg:grid-cols-[1.05fr_1fr] lg:py-24">
+          <div>
+            <p className="reveal eyebrow text-cream/70">Your health, our priority</p>
+            <h1
+              className="reveal mt-6 font-display text-[2.75rem] font-medium leading-[0.98] tracking-[-0.03em] sm:text-6xl lg:text-[4.5rem]"
+              style={delay(80)}
+            >
+              Excellence in
+              <br />
+              <em className="italic text-citrus">pharmaceutical care.</em>
+            </h1>
+            <p className="reveal mt-6 max-w-lg text-lg leading-relaxed text-cream/70" style={delay(160)}>
+              Trusted by thousands for quality medications, expert consultation, and compassionate care.
+            </p>
+            <div className="reveal mt-9 flex flex-col gap-3 sm:flex-row" style={delay(240)}>
+              <button onClick={() => onNavigate('appointment')} className="btn-light !px-7 !py-3.5">
+                Book consultation
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button onClick={() => onNavigate('refill')} className="btn-outline-light !px-7 !py-3.5">
+                Refill prescription
+              </button>
             </div>
 
-            {/* Dynamic Image Carousel */}
-            <div className="relative hidden lg:block">
-              <div className="relative h-[450px] rounded-3xl overflow-hidden shadow-2xl">
-                {heroImages.map((image, index) => (
-                  <div
-                    key={index}
-                    className={`absolute inset-0 transition-all duration-1000 ease-in-out ${
-                      index === currentImageIndex
-                        ? 'opacity-100 scale-100'
-                        : 'opacity-0 scale-110'
-                    }`}
-                  >
-                    <img
-                      src={image.url}
-                      alt={image.alt}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-                  </div>
-                ))}
-                
-                {/* Image Indicators */}
-                <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex space-x-2 z-10">
+            <dl className="reveal mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-cream/15 pt-8" style={delay(320)}>
+              {[
+                { value: '15+', label: 'Years experience' },
+                { value: '5000+', label: 'Happy customers' },
+                { value: '24/7', label: 'Support available' },
+              ].map((stat) => (
+                <div key={stat.label}>
+                  <dd className="font-display text-3xl font-medium text-cream sm:text-4xl">{stat.value}</dd>
+                  <dt className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-cream/65">
+                    {stat.label}
+                  </dt>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {/* Visual */}
+          <div className="reveal relative" style={delay(200)}>
+            <figure className="relative ml-auto aspect-[4/5] w-full max-w-[440px] overflow-hidden rounded-[2rem] border border-cream/10 bg-pine shadow-lift">
+              {heroImages.map((image, index) => (
+                <img
+                  key={image.url}
+                  src={image.url}
+                  alt={image.alt}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ease-in-out ${
+                    index === currentImageIndex ? 'scale-100 opacity-100' : 'scale-105 opacity-0'
+                  }`}
+                />
+              ))}
+              <div className="absolute inset-0 bg-gradient-to-t from-pine-deep/80 via-transparent to-transparent" />
+              <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between p-6">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/70">
+                  0{currentImageIndex + 1} / 0{heroImages.length}
+                </span>
+                <div className="flex items-center gap-1.5">
                   {heroImages.map((_, index) => (
                     <button
                       key={index}
                       onClick={() => setCurrentImageIndex(index)}
-                      className={`h-2 rounded-full transition-all ${
-                        index === currentImageIndex
-                          ? 'w-8 bg-white'
-                          : 'w-2 bg-white/50 hover:bg-white/75'
+                      className={`h-1.5 rounded-full transition-all ${
+                        index === currentImageIndex ? 'w-6 bg-citrus' : 'w-1.5 bg-cream/40 hover:bg-cream/70'
                       }`}
                       aria-label={`Go to slide ${index + 1}`}
+                      aria-current={index === currentImageIndex ? 'true' : undefined}
                     />
                   ))}
                 </div>
-              </div>
+              </figcaption>
+            </figure>
 
-              {/* Floating Badge */}
-              <div className="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-2xl p-6 animate-float">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-green-100 p-3 rounded-xl">
-                    <Shield className="w-8 h-8 text-green-600" />
-                  </div>
-                  <div>
-                    <div className="font-bold text-gray-900">Licensed & Certified</div>
-                    <div className="text-sm text-gray-600">100% Authentic Products</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Wave Divider */}
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg viewBox="0 0 1440 120" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full">
-            <path d="M0 120L60 105C120 90 240 60 360 45C480 30 600 30 720 37.5C840 45 960 60 1080 67.5C1200 75 1320 75 1380 75L1440 75V120H1380C1320 120 1200 120 1080 120C960 120 840 120 720 120C600 120 480 120 360 120C240 120 120 120 60 120H0Z" fill="white" className="dark:fill-gray-900"/>
-          </svg>
-        </div>
-      </section>
-
-      <section className="py-16 bg-white dark:bg-gray-900">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="flex items-start space-x-4 p-6 rounded-xl bg-teal-50 dark:bg-gray-800 hover:shadow-md transition-shadow">
-              <div className="bg-teal-600 p-3 rounded-lg">
-                <Shield className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">Licensed & Certified</h3>
-                <p className="text-gray-600 dark:text-gray-300">Fully licensed pharmacy with certified pharmacists</p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-4 p-6 rounded-xl bg-blue-50 dark:bg-gray-800 hover:shadow-md transition-shadow">
-              <div className="bg-blue-600 p-3 rounded-lg">
-                <Clock className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">Opening Hours</h3>
-                <p className="text-gray-600 dark:text-gray-300">Monday to Saturday - 8a.m. to 8p.m.</p>
-              </div>
-            </div>
-            <div className="flex items-start space-x-4 p-6 rounded-xl bg-green-50 dark:bg-gray-800 hover:shadow-md transition-shadow">
-              <div className="bg-green-600 p-3 rounded-lg">
-                <Users className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">Expert Care</h3>
-                <p className="text-gray-600 dark:text-gray-300">Experienced pharmacists dedicated to your health</p>
+            {/* Rotating certification seal */}
+            <div className="absolute -left-4 bottom-10 hidden h-32 w-32 sm:block lg:-left-10" aria-hidden="true">
+              <div className="relative h-full w-full rounded-full bg-citrus text-pine-deep shadow-seal">
+                <svg viewBox="0 0 120 120" className="h-full w-full animate-spin-slow">
+                  <defs>
+                    <path id="seal-circle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
+                  </defs>
+                  <text className="fill-pine-deep text-[9.5px] font-semibold uppercase">
+                    <textPath href="#seal-circle" startOffset="0" textLength="286" lengthAdjust="spacing">
+                      Licensed pharmacy · 100% authentic ·
+                    </textPath>
+                  </text>
+                </svg>
+                <Shield className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2" />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="py-16 bg-gray-50 dark:bg-gray-800">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Our Services</h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Comprehensive pharmaceutical services tailored to meet your health needs
+      {/* ============================== TRUST STRIP ============================== */}
+      <section className="border-b border-line bg-paper">
+        <div className="wrap grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {trustPoints.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="flex items-start gap-4 py-7 sm:px-7 sm:first:pl-0 sm:last:pr-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pine/10 text-pine dark:bg-citrus/15 dark:text-citrus">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h3 className="font-display text-lg font-medium">{title}</h3>
+                <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ============================== SERVICES ============================== */}
+      <section className="py-20 sm:py-28">
+        <div className="wrap">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="eyebrow">01 — What we do</p>
+              <h2 className="mt-4 max-w-xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+                Comprehensive care, <em className="italic text-pine dark:text-citrus">under one roof.</em>
+              </h2>
+            </div>
+            <p className="max-w-sm text-base leading-relaxed text-ink-soft">
+              Pharmaceutical services tailored to meet your health needs — from the counter to your front door.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {services.map((service, index) => (
-              <div
-                key={index}
-                className="group bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-2xl transition-all hover:-translate-y-2 cursor-pointer border border-gray-100 dark:border-gray-700 overflow-hidden"
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {services.slice(0, 6).map((service) => (
+              <button
+                key={service.title}
                 onClick={() => onNavigate('services')}
+                className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-paper-2/40 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
               >
-                {/* Image Section - Top Half */}
-                <div className="relative h-48 overflow-hidden">
+                <div className="aspect-[4/3] w-full overflow-hidden">
                   <img
                     src={service.image}
                     alt={service.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
-                  <div className={`absolute bottom-3 left-3 bg-gradient-to-br ${service.color} w-12 h-12 rounded-xl flex items-center justify-center shadow-lg`}>
-                    <service.icon className="w-6 h-6 text-white" />
-                  </div>
                 </div>
-                
-                {/* Text Section - Bottom Half */}
-                <div className="p-6">
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">{service.title}</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{service.description}</p>
-                  <div className="mt-4 flex items-center text-teal-600 dark:text-teal-400 text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span>Learn more</span>
-                    <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                <div className="flex flex-1 flex-col p-6">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pine/10 text-pine dark:bg-citrus/15 dark:text-citrus">
+                      <service.icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <h3 className="font-display text-xl font-medium leading-tight">{service.title}</h3>
                   </div>
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-soft">{service.description}</p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-ink transition-colors group-hover:text-pine dark:group-hover:text-citrus">
+                    Learn more
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  </span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 
-          <div className="text-center mt-12">
-            <button
-              onClick={() => onNavigate('services')}
-              className="group relative inline-flex items-center space-x-3 bg-gradient-to-r from-teal-500 to-blue-600 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:from-teal-600 hover:to-blue-700 transition-all duration-300 hover:scale-105 shadow-xl overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
-              <div className="bg-white/20 p-2 rounded-lg group-hover:bg-white/30 transition-colors">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <span className="relative z-10">View All Services</span>
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform relative z-10" />
+          {/* Remaining services as a compact index */}
+          <div className="mt-12">
+            <p className="eyebrow">Also at the counter</p>
+            <div className="mt-6 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+              {services.slice(6).map((service, index) => (
+                <button
+                  key={service.title}
+                  onClick={() => onNavigate('services')}
+                  className="group flex items-start gap-4 bg-paper p-5 text-left transition-colors hover:bg-paper-2"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-pine transition-colors group-hover:border-citrus group-hover:text-citrus dark:text-citrus">
+                    <service.icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="flex items-baseline gap-2">
+                      <span className="font-display text-[11px] text-ink-soft">0{index + 7}</span>
+                      <span className="font-display text-lg font-medium leading-tight">{service.title}</span>
+                    </span>
+                    <span className="mt-1 block text-sm leading-relaxed text-ink-soft">{service.description}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-12 flex justify-center">
+            <button onClick={() => onNavigate('services')} className="btn-ghost !px-7 !py-3.5">
+              View all services
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
       </section>
 
-      <section className="py-16 bg-white dark:bg-gray-900">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-16">
-            <div>
-              <img
-                src="https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=800"
-                alt="Pharmacy interior with shelves"
-                className="rounded-2xl shadow-lg"
-              />
-            </div>
-            <div>
-              <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">Professional Care You Can Trust</h2>
-              <p className="text-lg text-gray-600 dark:text-gray-300 mb-6 leading-relaxed">
-                Our experienced team of licensed pharmacists is dedicated to providing you with expert advice,
-                personalized service, and comprehensive pharmaceutical care. We take the time to understand your
-                unique health needs and ensure you receive the best possible care.
-              </p>
-              <div className="space-y-4">
-                <div className="flex items-start space-x-3">
-                  <Shield className="w-6 h-6 text-teal-600 mt-1 flex-shrink-0" />
-                  <div>
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Licensed Professionals</h3>
-                    <p className="text-gray-600 dark:text-gray-300">All our pharmacists are fully licensed and certified</p>
-                  </div>
-                </div>
-                <div className="flex items-start space-x-3">
-                  <Heart className="w-6 h-6 text-teal-600 mt-1 flex-shrink-0" />
-                  <div>
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Patient-Centered Approach</h3>
-                    <p className="text-gray-600 dark:text-gray-300">Your health and wellbeing are our top priorities</p>
-                  </div>
-                </div>
-                <div className="flex items-start space-x-3">
-                  <Users className="w-6 h-6 text-teal-600 mt-1 flex-shrink-0" />
-                  <div>
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Community Focused</h3>
-                    <p className="text-gray-600 dark:text-gray-300">Proud to serve our local community with dedication</p>
-                  </div>
-                </div>
+      {/* ============================== CARE PROMISE ============================== */}
+      <section className="border-y border-line bg-paper-2/40 py-20 sm:py-28">
+        <div className="wrap grid items-center gap-14 lg:grid-cols-2">
+          <div className="relative">
+            <div className="absolute -left-4 -top-4 h-full w-full rounded-[2rem] border border-line" aria-hidden="true" />
+            <img
+              src="https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=900"
+              alt="Pharmacy interior with shelves"
+              loading="lazy"
+              className="relative aspect-[4/3] w-full rounded-[2rem] object-cover shadow-lift"
+            />
+            <div className="absolute -bottom-6 right-6 flex items-center gap-3 rounded-2xl bg-pine-deep px-5 py-4 text-cream shadow-seal">
+              <Shield className="h-6 w-6 text-citrus" aria-hidden="true" />
+              <div>
+                <div className="font-display text-base font-medium leading-tight">Licensed &amp; Certified</div>
+                <div className="text-[11px] uppercase tracking-[0.16em] text-cream/60">100% authentic products</div>
               </div>
             </div>
           </div>
 
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">What Our Customers Say</h2>
-            <p className="text-xl text-gray-600 dark:text-gray-300">Trusted by the community we serve</p>
+          <div>
+            <p className="eyebrow">02 — Why Benbol</p>
+            <h2 className="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+              Care that <em className="italic text-pine dark:text-citrus">listens first.</em>
+            </h2>
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft">
+              Our experienced team of licensed pharmacists is dedicated to providing you with expert advice,
+              personalized service, and comprehensive pharmaceutical care. We take the time to understand your
+              unique health needs and ensure you receive the best possible care.
+            </p>
+            <ul className="mt-8 divide-y divide-line border-y border-line">
+              {carePoints.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="flex items-start gap-4 py-5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pine/10 text-pine dark:bg-citrus/15 dark:text-citrus">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-lg font-medium leading-tight">{title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================== TESTIMONIALS ============================== */}
+      <section className="py-20 sm:py-28">
+        <div className="wrap">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow justify-center">03 — In their words</p>
+            <h2 className="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+              What our customers say
+            </h2>
+            <p className="mt-4 text-base text-ink-soft">Trusted by the community we serve</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial, index) => (
-              <div key={index} className="bg-gray-50 dark:bg-gray-800 p-8 rounded-xl">
-                <div className="flex mb-4">
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {testimonials.map((testimonial) => (
+              <figure key={testimonial.name} className="flex flex-col rounded-3xl border border-line bg-paper-2/40 p-8">
+                <Quote className="h-7 w-7 rotate-180 text-citrus" aria-hidden="true" />
+                <div className="mt-4 flex gap-1" aria-label={`${testimonial.rating} out of 5 stars`}>
                   {[...Array(testimonial.rating)].map((_, i) => (
-                    <svg
-                      key={i}
-                      className="w-5 h-5 text-yellow-400 fill-current"
-                      viewBox="0 0 20 20"
-                    >
+                    <svg key={i} className="h-4 w-4 fill-citrus" viewBox="0 0 20 20" aria-hidden="true">
                       <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
                     </svg>
                   ))}
                 </div>
-                <p className="text-gray-700 dark:text-gray-300 mb-4 italic leading-relaxed">"{testimonial.text}"</p>
-                <p className="font-semibold text-gray-900 dark:text-white">{testimonial.name}</p>
-              </div>
+                <blockquote className="mt-4 flex-1 font-display text-lg leading-snug text-ink">
+                  “{testimonial.text}”
+                </blockquote>
+                <figcaption className="mt-6 border-t border-line pt-4 text-sm font-semibold text-ink">
+                  {testimonial.name}
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="py-16 bg-gradient-to-br from-teal-600 to-blue-700 text-white">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-4xl font-bold mb-4">Need Help or Have Questions?</h2>
-          <p className="text-xl mb-8 text-teal-50">Our team is here to assist you with all your pharmaceutical needs</p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="tel:09167858034"
-              className="bg-white text-teal-600 px-8 py-4 rounded-lg font-semibold text-lg hover:bg-gray-100 transition-all inline-flex items-center justify-center space-x-2"
-            >
-              <Phone className="w-5 h-5" />
-              <span>Call Us: 09167858034</span>
+      {/* ============================== CLOSING CTA ============================== */}
+      <section className="relative overflow-hidden bg-pine text-cream">
+        <div className="dotgrid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+        <div className="wrap relative py-16 text-center sm:py-24">
+          <p className="eyebrow justify-center text-cream/60">Still deciding?</p>
+          <h2 className="mx-auto mt-4 max-w-2xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+            Need help or have questions?
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-base text-cream/70 sm:text-lg">
+            Our team is here to assist you with all your pharmaceutical needs.
+          </p>
+          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+            <a href="tel:09167858034" className="btn-light !px-7 !py-3.5">
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              Call us: 09167858034
             </a>
-            <button
-              onClick={() => onNavigate('contact')}
-              className="bg-transparent border-2 border-white text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-white hover:text-teal-600 transition-all"
-            >
-              Contact Us
+            <button onClick={() => onNavigate('contact')} className="btn-outline-light !px-7 !py-3.5">
+              Contact us
             </button>
           </div>
         </div>

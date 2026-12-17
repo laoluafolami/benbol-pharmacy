@@ -1,14 +1,14 @@
-import { Plus, Minus } from 'lucide-react';
-import { useState } from 'react';
+import { Plus, Minus, Search, Phone, MessageSquare, ArrowRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import PageIntro from '../components/PageIntro';
 
 interface FAQPageProps {
   onNavigate: (page: string) => void;
 }
 
-export default function FAQPage({ onNavigate }: FAQPageProps) {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+type Category = { category: string; questions: { question: string; answer: string }[] };
 
-  const faqs = [
+const faqs: Category[] = [
     {
       category: 'Prescriptions & Refills',
       questions: [
@@ -126,103 +126,174 @@ export default function FAQPage({ onNavigate }: FAQPageProps) {
     },
   ];
 
-  const toggleFAQ = (index: number) => {
-    setOpenIndex(openIndex === index ? null : index);
-  };
+export default function FAQPage({ onNavigate }: FAQPageProps) {
+  const [openQuestion, setOpenQuestion] = useState<string | null>(faqs[0].questions[0].question);
+  const [query, setQuery] = useState('');
 
-  let questionIndex = 0;
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return faqs;
+    return faqs
+      .map((category) => ({
+        ...category,
+        questions: category.questions.filter(
+          (faq) => faq.question.toLowerCase().includes(q) || faq.answer.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((category) => category.questions.length > 0);
+  }, [query]);
+
+  const totalQuestions = faqs.reduce((sum, category) => sum + category.questions.length, 0);
+  const searching = query.trim().length > 0;
+
+  const jumpTo = (index: number) =>
+    document.getElementById(`faq-cat-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900">
-      {/* Hero Banner with Animation */}
-      <section className="relative bg-gradient-to-br from-amber-600 via-orange-700 to-red-800 overflow-hidden py-12">
-        {/* Animated Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-          }}></div>
-        </div>
+    <div>
+      <PageIntro
+        eyebrow={`FAQ — ${totalQuestions} answers, one place`}
+        title={
+          <>
+            Frequently asked <em className="italic text-citrus">questions.</em>
+          </>
+        }
+        description="Find answers to common questions about our services, prescriptions, and pharmacy policies."
+      >
+        <label className="relative block w-full max-w-md">
+          <span className="sr-only">Search the FAQs</span>
+          <Search
+            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search questions, e.g. refills, insurance…"
+            className="w-full rounded-full border border-transparent bg-paper py-3 pl-11 pr-4 text-sm text-ink placeholder:text-ink-soft/70 focus:border-citrus focus:outline-none focus:ring-2 focus:ring-citrus/30"
+          />
+        </label>
+      </PageIntro>
 
-        {/* Floating Icons Animation */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <Plus className="absolute top-10 left-10 w-8 h-8 text-white/20 animate-bounce" style={{ animationDelay: '0s', animationDuration: '3s' }} />
-          <Minus className="absolute top-20 right-20 w-10 h-10 text-white/20 animate-bounce" style={{ animationDelay: '1s', animationDuration: '4s' }} />
-          <Plus className="absolute bottom-10 left-1/4 w-6 h-6 text-white/20 animate-bounce" style={{ animationDelay: '2s', animationDuration: '3.5s' }} />
-          <Minus className="absolute bottom-20 right-1/3 w-7 h-7 text-white/20 animate-bounce" style={{ animationDelay: '0.5s', animationDuration: '4.5s' }} />
-        </div>
-
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-block mb-3 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-sm font-semibold text-white animate-fade-in">
-              ❓ Got Questions?
-            </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 animate-fade-in">Frequently Asked Questions</h1>
-            <p className="text-lg md:text-xl text-amber-50 leading-relaxed animate-fade-in">
-              Find answers to common questions about our services, prescriptions, and pharmacy policies
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            {faqs.map((category, catIndex) => (
-              <div key={catIndex} className="mb-12">
-                <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">{category.category}</h2>
-                <div className="space-y-4">
-                  {category.questions.map((faq) => {
-                    const currentIndex = questionIndex++;
-                    return (
-                      <div
-                        key={currentIndex}
-                        className="bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden hover:border-teal-300 dark:hover:border-teal-500 transition-colors"
+      {/* ============================== FAQ LIST ============================== */}
+      <section className="py-16 sm:py-24">
+        <div className="wrap grid gap-12 lg:grid-cols-[220px_1fr] lg:gap-16">
+          {!searching && (
+            <aside className="hidden lg:block">
+              <div className="sticky top-32">
+                <p className="eyebrow">Topics</p>
+                <ol className="mt-5 border-l border-line">
+                  {faqs.map((category, index) => (
+                    <li key={category.category}>
+                      <button
+                        onClick={() => jumpTo(index)}
+                        className="-ml-px flex w-full items-baseline justify-between gap-3 border-l-2 border-transparent px-4 py-2 text-left text-sm text-ink-soft transition-colors hover:border-citrus hover:text-ink"
                       >
-                        <button
-                          onClick={() => toggleFAQ(currentIndex)}
-                          className="w-full px-6 py-5 flex items-center justify-between text-left"
-                        >
-                          <span className="text-lg font-semibold text-gray-900 dark:text-white pr-8">{faq.question}</span>
-                          <div className="flex-shrink-0">
-                            {openIndex === currentIndex ? (
-                              <Minus className="w-6 h-6 text-teal-600" />
-                            ) : (
-                              <Plus className="w-6 h-6 text-gray-400 dark:text-gray-500" />
-                            )}
-                          </div>
-                        </button>
-                        {openIndex === currentIndex && (
-                          <div className="px-6 pb-5 text-gray-700 dark:text-gray-300 leading-relaxed">{faq.answer}</div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                        <span>{category.category}</span>
+                        <span className="font-display text-[11px] tabular-nums">{category.questions.length}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
               </div>
-            ))}
+            </aside>
+          )}
+
+          <div className={searching ? 'mx-auto w-full max-w-3xl' : ''}>
+            {searching && (
+              <p className="mb-8 text-sm text-ink-soft">
+                {filtered.reduce((sum, category) => sum + category.questions.length, 0)} result
+                {filtered.reduce((sum, category) => sum + category.questions.length, 0) === 1 ? '' : 's'} for{' '}
+                <span className="font-semibold text-ink">“{query.trim()}”</span>
+              </p>
+            )}
+
+            {filtered.length === 0 ? (
+              <div className="rounded-3xl border border-line bg-paper-2/40 p-10 text-center">
+                <p className="font-display text-2xl font-medium">No answers match that search.</p>
+                <p className="mt-2 text-sm text-ink-soft">
+                  Try a different word, or call us on 09167858034 — a pharmacist will be glad to help.
+                </p>
+                <button onClick={() => setQuery('')} className="btn-ghost mt-6">
+                  Clear search
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-14">
+                {filtered.map((category) => {
+                  const originalIndex = faqs.findIndex((item) => item.category === category.category);
+                  return (
+                    <div key={category.category} id={`faq-cat-${originalIndex}`} className="scroll-mt-32">
+                      <h2 className="font-display text-2xl font-medium leading-tight tracking-[-0.01em] sm:text-3xl">
+                        {category.category}
+                      </h2>
+                      <dl className="mt-4 border-t border-line">
+                        {category.questions.map((faq) => {
+                          const isOpen = openQuestion === faq.question;
+                          const answerId = `faq-answer-${faq.question.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
+                          return (
+                            <div key={faq.question} className="border-b border-line">
+                              <dt>
+                                <button
+                                  onClick={() => setOpenQuestion(isOpen ? null : faq.question)}
+                                  aria-expanded={isOpen}
+                                  aria-controls={answerId}
+                                  className="group flex w-full items-start justify-between gap-6 py-5 text-left"
+                                >
+                                  <span className="text-base font-semibold leading-snug text-ink sm:text-lg">
+                                    {faq.question}
+                                  </span>
+                                  <span
+                                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                                      isOpen
+                                        ? 'border-pine bg-pine text-cream dark:border-citrus dark:bg-citrus dark:text-pine-deep'
+                                        : 'border-line text-ink-soft group-hover:border-citrus group-hover:text-ink'
+                                    }`}
+                                    aria-hidden="true"
+                                  >
+                                    {isOpen ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                                  </span>
+                                </button>
+                              </dt>
+                              {isOpen && (
+                                <dd id={answerId} className="max-w-3xl pb-6 pr-12 text-base leading-relaxed text-ink-soft">
+                                  {faq.answer}
+                                </dd>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </dl>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      <section className="py-16 bg-gray-50 dark:bg-gray-800">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 md:p-12 text-center">
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Still Have Questions?</h2>
-            <p className="text-gray-600 dark:text-gray-300 mb-8 text-lg">
+      {/* ============================== STILL HAVE QUESTIONS ============================== */}
+      <section className="border-t border-line bg-paper-2/40 py-16 sm:py-24">
+        <div className="wrap">
+          <div className="mx-auto max-w-4xl rounded-[2rem] bg-pine-deep px-8 py-12 text-center text-cream sm:px-12">
+            <p className="eyebrow justify-center text-cream/70">We're here to help</p>
+            <h2 className="mx-auto mt-4 max-w-xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+              Still have <em className="italic text-citrus">questions?</em>
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-base text-cream/70 sm:text-lg">
               Our team is here to help. Contact us and we'll be happy to assist you.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a
-                href="tel:09167858034"
-                className="bg-teal-600 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-teal-700 transition-colors"
-              >
-                Call Us: 09167858034
+            <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+              <a href="tel:09167858034" className="btn-light">
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                Call us: 09167858034
               </a>
-              <button
-                onClick={() => onNavigate('contact')}
-                className="bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-              >
-                Send a Message
+              <button onClick={() => onNavigate('contact')} className="btn-outline-light">
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                Send a message
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>

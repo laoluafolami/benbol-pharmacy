@@ -1,6 +1,7 @@
 import { Pill, ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import PageIntro from '../components/PageIntro';
 
 interface RefillFormPageProps {
   onNavigate: (page: string) => void;
@@ -56,58 +57,45 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900">
-      <section className="bg-gradient-to-br from-teal-50 to-blue-50 py-4">
-        <div className="container mx-auto px-4">
-          <button
-            onClick={() => onNavigate('home')}
-            className="flex items-center space-x-2 text-teal-600 hover:text-teal-700 mb-6 font-medium"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>Back to Home</span>
-          </button>
-          <div className="max-w-4xl mx-auto text-center">
-            <div className="bg-teal-100 w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-2">
-              <Pill className="w-5 h-5 text-teal-600" />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-1">Prescription Refill Request</h1>
-            <p className="text-base text-gray-600 leading-relaxed">
-              Submit your prescription refill request online and we'll have it ready for pickup
-            </p>
-          </div>
-        </div>
-      </section>
+    <div className="pb-4">
+      <PageIntro
+        compact
+        eyebrow="Request a refill"
+        title="Prescription Refill Request"
+        description="Submit your prescription refill request online and we'll have it ready for pickup"
+        back={{ label: 'Back to home', onClick: () => onNavigate('home') }}
+      />
 
-      <section className="py-16">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto">
-            <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-6 mb-8">
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Before You Submit:</h3>
-              <ul className="space-y-2 text-gray-700 dark:text-gray-300">
+      <section className="py-12 sm:py-16">
+        <div className="wrap">
+          <div className="mx-auto max-w-3xl">
+            <div className="mb-8 rounded-3xl border border-citrus/50 bg-citrus/10 p-6">
+              <h3 className="mb-2 font-display text-xl font-medium text-ink">Before You Submit:</h3>
+              <ul className="space-y-2 text-ink-soft">
                 <li className="flex items-start">
-                  <span className="text-teal-600 mr-2">•</span>
+                  <span className="mr-2 text-pine dark:text-citrus">•</span>
                   <span>Have your prescription number ready (found on your medication bottle)</span>
                 </li>
                 <li className="flex items-start">
-                  <span className="text-teal-600 mr-2">•</span>
+                  <span className="mr-2 text-pine dark:text-citrus">•</span>
                   <span>Make sure you have refills remaining on your prescription</span>
                 </li>
                 <li className="flex items-start">
-                  <span className="text-teal-600 mr-2">•</span>
+                  <span className="mr-2 text-pine dark:text-citrus">•</span>
                   <span>Allow 24-48 hours for processing</span>
                 </li>
                 <li className="flex items-start">
-                  <span className="text-teal-600 mr-2">•</span>
+                  <span className="mr-2 text-pine dark:text-citrus">•</span>
                   <span>We will contact you when your prescription is ready</span>
                 </li>
               </ul>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 rounded-2xl p-8 shadow-lg">
+            <div className="rounded-[2rem] border border-line bg-paper p-6 shadow-lift sm:p-8">
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label htmlFor="full_name" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <label htmlFor="full_name" className="block text-sm font-semibold text-ink-soft mb-2">
                       Full Name *
                     </label>
                     <input
@@ -117,13 +105,13 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                       value={formData.full_name}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      className="field"
                       placeholder="John Doe"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="phone" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    <label htmlFor="phone" className="block text-sm font-semibold text-ink-soft mb-2">
                       Phone Number *
                     </label>
                     <input
@@ -133,14 +121,14 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                       value={formData.phone}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      className="field"
                       placeholder="09167858034"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="email" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="email" className="block text-sm font-semibold text-ink-soft mb-2">
                     Email Address *
                   </label>
                   <input
@@ -150,17 +138,17 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="field"
                     placeholder="john@example.com"
                   />
                 </div>
 
-                <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Prescription Information</h3>
+                <div className="border-t border-line pt-6">
+                  <h3 className="mb-4 font-display text-xl font-medium text-ink">Prescription Information</h3>
 
                   <div className="space-y-6">
                     <div>
-                      <label htmlFor="prescription_number" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      <label htmlFor="prescription_number" className="block text-sm font-semibold text-ink-soft mb-2">
                         Prescription Number
                       </label>
                       <input
@@ -169,16 +157,16 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                         name="prescription_number"
                         value={formData.prescription_number}
                         onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        className="field"
                         placeholder="RX123456"
                       />
-                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                      <p className="mt-1 text-sm text-ink-soft">
                         Found on your prescription bottle label
                       </p>
                     </div>
 
                     <div>
-                      <label htmlFor="medication_name" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      <label htmlFor="medication_name" className="block text-sm font-semibold text-ink-soft mb-2">
                         Medication Name *
                       </label>
                       <input
@@ -188,13 +176,13 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                         value={formData.medication_name}
                         onChange={handleChange}
                         required
-                        className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        className="field"
                         placeholder="e.g., Amoxicillin 500mg"
                       />
                     </div>
 
                     <div>
-                      <label htmlFor="prescribing_doctor" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      <label htmlFor="prescribing_doctor" className="block text-sm font-semibold text-ink-soft mb-2">
                         Prescribing Doctor
                       </label>
                       <input
@@ -203,13 +191,13 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                         name="prescribing_doctor"
                         value={formData.prescribing_doctor}
                         onChange={handleChange}
-                        className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        className="field"
                         placeholder="Dr. Smith"
                       />
                     </div>
 
                     <div>
-                      <label htmlFor="additional_notes" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      <label htmlFor="additional_notes" className="block text-sm font-semibold text-ink-soft mb-2">
                         Additional Notes
                       </label>
                       <textarea
@@ -218,7 +206,7 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                         value={formData.additional_notes}
                         onChange={handleChange}
                         rows={4}
-                        className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        className="field"
                         placeholder="Any special instructions or questions..."
                       />
                     </div>
@@ -228,17 +216,17 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-teal-600 text-white py-4 rounded-lg font-semibold text-lg hover:bg-teal-700 transition-colors disabled:opacity-50"
+                  className="btn-primary w-full disabled:opacity-60"
                 >
                   {loading ? 'Submitting...' : 'Submit Refill Request'}
                 </button>
 
                 {submitMessage && (
                   <div
-                    className={`p-4 rounded-lg ${
+                    className={`rounded-2xl border px-4 py-3 text-sm font-medium ${
                       submitMessage.includes('success')
-                        ? 'bg-green-50 text-green-800 border border-green-200'
-                        : 'bg-red-50 text-red-800 border border-red-200'
+                        ? 'border-pine/30 bg-pine/10 text-pine dark:border-citrus/30 dark:bg-citrus/10 dark:text-citrus'
+                        : 'border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300'
                     }`}
                   >
                     {submitMessage}
@@ -248,10 +236,10 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
             </div>
 
             <div className="mt-8 text-center">
-              <p className="text-gray-600 dark:text-gray-300 mb-4">Need help or have questions?</p>
+              <p className="text-ink-soft mb-4">Need help or have questions?</p>
               <a
                 href="tel:09167858034"
-                className="text-teal-600 hover:text-teal-700 font-semibold text-lg"
+                className="font-display text-2xl font-medium text-pine underline-offset-4 hover:underline dark:text-citrus"
               >
                 Call us at 09167858034
               </a>
