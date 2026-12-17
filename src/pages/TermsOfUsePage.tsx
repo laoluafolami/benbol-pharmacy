@@ -1,5 +1,6 @@
 import { FileText, Scale, AlertTriangle, Shield, UserCheck, Ban } from 'lucide-react';
 import PageIntro from '../components/PageIntro';
+import Reveal from '../components/Reveal';
 
 export default function TermsOfUsePage() {
   return (
@@ -13,7 +14,7 @@ export default function TermsOfUsePage() {
 
       {/* Content */}
       <div className="wrap py-12 sm:py-16">
-        <div className="mx-auto max-w-3xl">
+        <Reveal className="mx-auto max-w-3xl">
           {/* Last Updated */}
           <div className="mb-8 rounded-2xl border border-line bg-paper-2/50 p-4">
             <p className="text-sm text-ink-soft">
@@ -389,7 +390,7 @@ export default function TermsOfUsePage() {
               </p>
             </div>
           </section>
-        </div>
+        </Reveal>
       </div>
     </div>
   );

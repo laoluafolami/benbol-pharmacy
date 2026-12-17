@@ -2,6 +2,7 @@ import { Pill, ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import PageIntro from '../components/PageIntro';
+import Reveal from '../components/Reveal';
 
 interface RefillFormPageProps {
   onNavigate: (page: string) => void;
@@ -68,7 +69,7 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
 
       <section className="py-12 sm:py-16">
         <div className="wrap">
-          <div className="mx-auto max-w-3xl">
+          <Reveal className="mx-auto max-w-3xl">
             <div className="mb-8 rounded-3xl border border-citrus/50 bg-citrus/10 p-6">
               <h3 className="mb-2 font-display text-xl font-medium text-ink">Before You Submit:</h3>
               <ul className="space-y-2 text-ink-soft">
@@ -244,7 +245,7 @@ export default function RefillFormPage({ onNavigate }: RefillFormPageProps) {
                 Call us at 09167858034
               </a>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
     </div>

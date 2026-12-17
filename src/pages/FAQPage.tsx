@@ -1,6 +1,8 @@
 import { Plus, Minus, Search, Phone, MessageSquare, ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import PageIntro from '../components/PageIntro';
+import Reveal, { EASE } from '../components/Reveal';
 
 interface FAQPageProps {
   onNavigate: (page: string) => void;
@@ -224,7 +226,16 @@ export default function FAQPage({ onNavigate }: FAQPageProps) {
                 {filtered.map((category) => {
                   const originalIndex = faqs.findIndex((item) => item.category === category.category);
                   return (
-                    <div key={category.category} id={`faq-cat-${originalIndex}`} className="scroll-mt-32">
+                    <motion.div
+                      key={category.category}
+                      id={`faq-cat-${originalIndex}`}
+                      layout="position"
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.1 }}
+                      transition={{ duration: 0.6, ease: EASE }}
+                      className="scroll-mt-32"
+                    >
                       <h2 className="font-display text-2xl font-medium leading-tight tracking-[-0.01em] sm:text-3xl">
                         {category.category}
                       </h2>
@@ -256,16 +267,27 @@ export default function FAQPage({ onNavigate }: FAQPageProps) {
                                   </span>
                                 </button>
                               </dt>
-                              {isOpen && (
-                                <dd id={answerId} className="max-w-3xl pb-6 pr-12 text-base leading-relaxed text-ink-soft">
-                                  {faq.answer}
-                                </dd>
-                              )}
+                              <AnimatePresence initial={false}>
+                                {isOpen && (
+                                  <motion.dd
+                                    id={answerId}
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: 'auto', opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.35, ease: EASE }}
+                                    className="overflow-hidden"
+                                  >
+                                    <div className="max-w-3xl pb-6 pr-12 text-base leading-relaxed text-ink-soft">
+                                      {faq.answer}
+                                    </div>
+                                  </motion.dd>
+                                )}
+                              </AnimatePresence>
                             </div>
                           );
                         })}
                       </dl>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
@@ -277,7 +299,7 @@ export default function FAQPage({ onNavigate }: FAQPageProps) {
       {/* ============================== STILL HAVE QUESTIONS ============================== */}
       <section className="border-t border-line bg-paper-2/40 py-16 sm:py-24">
         <div className="wrap">
-          <div className="mx-auto max-w-4xl rounded-[2rem] bg-pine-deep px-8 py-12 text-center text-cream sm:px-12">
+          <Reveal className="mx-auto max-w-4xl rounded-[2rem] bg-pine-deep px-8 py-12 text-center text-cream sm:px-12">
             <p className="eyebrow justify-center text-cream/70">We're here to help</p>
             <h2 className="mx-auto mt-4 max-w-xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
               Still have <em className="italic text-citrus">questions?</em>
@@ -296,7 +318,7 @@ export default function FAQPage({ onNavigate }: FAQPageProps) {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
     </div>

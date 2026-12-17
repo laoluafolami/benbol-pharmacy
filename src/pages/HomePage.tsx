@@ -2,7 +2,10 @@ import {
   Pill, Stethoscope, Heart, Users, Accessibility, Sparkles, ArrowRight, Phone, Clock, Shield,
   Syringe, TestTube, Activity, Thermometer, Baby, Briefcase, ArrowUpRight, Quote,
 } from 'lucide-react';
-import { CSSProperties, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { motion, type Variants } from 'framer-motion';
+import HeroCarousel3D from '../components/HeroCarousel3D';
+import Reveal from '../components/Reveal';
 import { keepDatabaseAlive } from '../lib/keepAlive';
 
 interface HomePageProps {
@@ -122,57 +125,105 @@ const testimonials = [
   },
 ];
 
-const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
+const heroContainer: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.11, delayChildren: 0.1 } },
+};
+
+const heroItem: Variants = {
+  hidden: { opacity: 0, y: 28 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } },
+};
 
 export default function HomePage({ onNavigate }: HomePageProps) {
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
   useEffect(() => {
     // Keep database alive on page load
     keepDatabaseAlive();
-
-    const interval = setInterval(() => {
-      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length);
-    }, 5000);
-
-    return () => clearInterval(interval);
   }, []);
 
   return (
     <div>
       {/* ============================== HERO ============================== */}
       <section className="relative overflow-hidden bg-pine-deep text-cream">
+        {/* Ambient backdrop */}
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <div className="dotgrid absolute inset-0 opacity-50" />
-          <div className="absolute -left-40 top-1/3 h-[520px] w-[520px] rounded-full bg-citrus/10 blur-3xl" />
-          <div className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-sage/10 blur-3xl" />
+          <div className="dotgrid absolute inset-0 opacity-40" />
+          <motion.div
+            className="absolute -left-48 top-1/4 h-[560px] w-[560px] rounded-full bg-citrus/15 blur-[120px]"
+            animate={{ x: [0, 70, 0], y: [0, -40, 0], scale: [1, 1.18, 1] }}
+            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <motion.div
+            className="absolute -right-24 -top-24 h-[460px] w-[460px] rounded-full bg-sage/20 blur-[110px]"
+            animate={{ x: [0, -60, 0], y: [0, 50, 0] }}
+            transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/45 to-transparent" />
         </div>
 
         <div className="wrap relative grid items-center gap-14 py-16 lg:grid-cols-[1.05fr_1fr] lg:py-24">
-          <div>
-            <p className="reveal eyebrow text-cream/70">Your health, our priority</p>
-            <h1
-              className="reveal mt-6 font-display text-[2.75rem] font-medium leading-[0.98] tracking-[-0.03em] sm:text-6xl lg:text-[4.5rem]"
-              style={delay(80)}
+          <motion.div
+            variants={heroContainer}
+            initial="hidden"
+            animate="show"
+          >
+            <motion.p variants={heroItem} className="eyebrow text-cream/80">
+              Your health, our priority
+            </motion.p>
+            <motion.h1
+              variants={heroItem}
+              className="mt-6 font-display text-[2.75rem] font-medium leading-[0.98] tracking-[-0.03em] sm:text-6xl lg:text-[4.5rem]"
             >
               Excellence in
               <br />
-              <em className="italic text-citrus">pharmaceutical care.</em>
-            </h1>
-            <p className="reveal mt-6 max-w-lg text-lg leading-relaxed text-cream/70" style={delay(160)}>
+              <span className="relative inline-block">
+                <em className="italic text-citrus">pharmaceutical care.</em>
+                <svg
+                  className="absolute -bottom-2 left-0 h-3 w-full text-citrus/70 sm:-bottom-3"
+                  viewBox="0 0 400 12"
+                  preserveAspectRatio="none"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <motion.path
+                    d="M3 8.5C68 3.5 140 2.5 210 5.5C282 8.5 342 8 397 4"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{ duration: 1.3, delay: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                </svg>
+              </span>
+            </motion.h1>
+            <motion.p variants={heroItem} className="mt-7 max-w-lg text-lg leading-relaxed text-cream/75">
               Trusted by thousands for quality medications, expert consultation, and compassionate care.
-            </p>
-            <div className="reveal mt-9 flex flex-col gap-3 sm:flex-row" style={delay(240)}>
-              <button onClick={() => onNavigate('appointment')} className="btn-light !px-7 !py-3.5">
+            </motion.p>
+            <motion.div variants={heroItem} className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <motion.button
+                onClick={() => onNavigate('appointment')}
+                className="btn-light !px-7 !py-3.5"
+                whileHover={{ y: -3, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+              >
                 Book consultation
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button onClick={() => onNavigate('refill')} className="btn-outline-light !px-7 !py-3.5">
+              </motion.button>
+              <motion.button
+                onClick={() => onNavigate('refill')}
+                className="btn-outline-light !px-7 !py-3.5"
+                whileHover={{ y: -3, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+              >
                 Refill prescription
-              </button>
-            </div>
+              </motion.button>
+            </motion.div>
 
-            <dl className="reveal mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-cream/15 pt-8" style={delay(320)}>
+            <motion.dl
+              variants={heroItem}
+              className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-cream/15 pt-8"
+            >
               {[
                 { value: '15+', label: 'Years experience' },
                 { value: '5000+', label: 'Happy customers' },
@@ -185,69 +236,73 @@ export default function HomePage({ onNavigate }: HomePageProps) {
                   </dt>
                 </div>
               ))}
-            </dl>
-          </div>
+            </motion.dl>
+          </motion.div>
 
-          {/* Visual */}
-          <div className="reveal relative" style={delay(200)}>
-            <figure className="relative ml-auto aspect-[4/5] w-full max-w-[440px] overflow-hidden rounded-[2rem] border border-cream/10 bg-pine shadow-lift">
-              {heroImages.map((image, index) => (
-                <img
-                  key={image.url}
-                  src={image.url}
-                  alt={image.alt}
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                  className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ease-in-out ${
-                    index === currentImageIndex ? 'scale-100 opacity-100' : 'scale-105 opacity-0'
-                  }`}
-                />
-              ))}
-              <div className="absolute inset-0 bg-gradient-to-t from-pine-deep/80 via-transparent to-transparent" />
-              <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between p-6">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/70">
-                  0{currentImageIndex + 1} / 0{heroImages.length}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {heroImages.map((_, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setCurrentImageIndex(index)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        index === currentImageIndex ? 'w-6 bg-citrus' : 'w-1.5 bg-cream/40 hover:bg-cream/70'
-                      }`}
-                      aria-label={`Go to slide ${index + 1}`}
-                      aria-current={index === currentImageIndex ? 'true' : undefined}
-                    />
-                  ))}
-                </div>
-              </figcaption>
-            </figure>
+          {/* 3D rotating photo ring */}
+          <motion.div
+            className="relative"
+            initial={{ opacity: 0, scale: 0.9, y: 30 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <HeroCarousel3D images={heroImages} />
 
-            {/* Rotating certification seal */}
-            <div className="absolute -left-4 bottom-10 hidden h-32 w-32 sm:block lg:-left-10" aria-hidden="true">
-              <div className="relative h-full w-full rounded-full bg-citrus text-pine-deep shadow-seal">
-                <svg viewBox="0 0 120 120" className="h-full w-full animate-spin-slow">
-                  <defs>
-                    <path id="seal-circle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
-                  </defs>
-                  <text className="fill-pine-deep text-[9.5px] font-semibold uppercase">
-                    <textPath href="#seal-circle" startOffset="0" textLength="286" lengthAdjust="spacing">
-                      Licensed pharmacy · 100% authentic ·
-                    </textPath>
-                  </text>
-                </svg>
-                <Shield className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2" />
-              </div>
-            </div>
-          </div>
+            {/* Floating glass badges */}
+            <motion.div
+              className="pointer-events-none absolute -left-1 top-4 hidden items-center gap-2 rounded-full border border-cream/20 bg-pine-deep/75 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-cream shadow-lift backdrop-blur-md sm:flex lg:-left-6"
+              animate={{ y: [0, -10, 0] }}
+              transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-citrus opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-citrus" />
+              </span>
+              Open today · 8am–8pm
+            </motion.div>
+            <motion.div
+              className="pointer-events-none absolute -right-1 top-1/3 hidden items-center gap-2 rounded-2xl border border-cream/20 bg-pine-deep/75 px-4 py-3 text-cream shadow-lift backdrop-blur-md md:flex lg:-right-4"
+              animate={{ y: [0, 12, 0] }}
+              transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
+            >
+              <Shield className="h-5 w-5 text-citrus" aria-hidden="true" />
+              <span className="text-left">
+                <span className="block font-display text-base font-medium leading-tight">100% authentic</span>
+                <span className="text-[10px] uppercase tracking-[0.18em] text-cream/75">Licensed pharmacy</span>
+              </span>
+            </motion.div>
+          </motion.div>
         </div>
+
+        {/* Rotating certification seal */}
+        <motion.div
+          className="pointer-events-none absolute bottom-10 left-6 hidden h-28 w-28 sm:block xl:left-12"
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.6, rotate: -30 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ duration: 0.9, delay: 0.8, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="relative h-full w-full rounded-full bg-citrus text-pine-deep shadow-seal">
+            <svg viewBox="0 0 120 120" className="h-full w-full animate-spin-slow">
+              <defs>
+                <path id="seal-circle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
+              </defs>
+              <text className="fill-pine-deep text-[9.5px] font-semibold uppercase">
+                <textPath href="#seal-circle" startOffset="0" textLength="286" lengthAdjust="spacing">
+                  Licensed pharmacy · 100% authentic ·
+                </textPath>
+              </text>
+            </svg>
+            <Shield className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2" />
+          </div>
+        </motion.div>
       </section>
 
       {/* ============================== TRUST STRIP ============================== */}
       <section className="border-b border-line bg-paper">
         <div className="wrap grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {trustPoints.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="flex items-start gap-4 py-7 sm:px-7 sm:first:pl-0 sm:last:pr-0">
+          {trustPoints.map(({ icon: Icon, title, text }, i) => (
+            <Reveal key={title} delay={i * 0.09} className="flex items-start gap-4 py-7 sm:px-7 sm:first:pl-0 sm:last:pr-0">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pine/10 text-pine dark:bg-citrus/15 dark:text-citrus">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -255,7 +310,7 @@ export default function HomePage({ onNavigate }: HomePageProps) {
                 <h3 className="font-display text-lg font-medium">{title}</h3>
                 <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{text}</p>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -263,7 +318,7 @@ export default function HomePage({ onNavigate }: HomePageProps) {
       {/* ============================== SERVICES ============================== */}
       <section className="py-20 sm:py-28">
         <div className="wrap">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <Reveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="eyebrow">01 — What we do</p>
               <h2 className="mt-4 max-w-xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
@@ -273,14 +328,14 @@ export default function HomePage({ onNavigate }: HomePageProps) {
             <p className="max-w-sm text-base leading-relaxed text-ink-soft">
               Pharmaceutical services tailored to meet your health needs — from the counter to your front door.
             </p>
-          </div>
+          </Reveal>
 
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {services.slice(0, 6).map((service) => (
+            {services.slice(0, 6).map((service, i) => (
+              <Reveal key={service.title} delay={(i % 3) * 0.09}>
               <button
-                key={service.title}
                 onClick={() => onNavigate('services')}
-                className="group flex flex-col overflow-hidden rounded-3xl border border-line bg-paper-2/40 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
+                className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-line bg-paper-2/40 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden">
                   <img
@@ -304,11 +359,12 @@ export default function HomePage({ onNavigate }: HomePageProps) {
                   </span>
                 </div>
               </button>
+              </Reveal>
             ))}
           </div>
 
           {/* Remaining services as a compact index */}
-          <div className="mt-12">
+          <Reveal className="mt-12">
             <p className="eyebrow">Also at the counter</p>
             <div className="mt-6 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
               {services.slice(6).map((service, index) => (
@@ -330,21 +386,21 @@ export default function HomePage({ onNavigate }: HomePageProps) {
                 </button>
               ))}
             </div>
-          </div>
+          </Reveal>
 
-          <div className="mt-12 flex justify-center">
+          <Reveal className="mt-12 flex justify-center">
             <button onClick={() => onNavigate('services')} className="btn-ghost !px-7 !py-3.5">
               View all services
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </button>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ============================== CARE PROMISE ============================== */}
       <section className="border-y border-line bg-paper-2/40 py-20 sm:py-28">
         <div className="wrap grid items-center gap-14 lg:grid-cols-2">
-          <div className="relative">
+          <Reveal x={-24} y={0} className="relative">
             <div className="absolute -left-4 -top-4 h-full w-full rounded-[2rem] border border-line" aria-hidden="true" />
             <img
               src="https://images.pexels.com/photos/5327921/pexels-photo-5327921.jpeg?auto=compress&cs=tinysrgb&w=900"
@@ -359,9 +415,9 @@ export default function HomePage({ onNavigate }: HomePageProps) {
                 <div className="text-[11px] uppercase tracking-[0.16em] text-cream/60">100% authentic products</div>
               </div>
             </div>
-          </div>
+          </Reveal>
 
-          <div>
+          <Reveal delay={0.12}>
             <p className="eyebrow">02 — Why Benbol</p>
             <h2 className="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
               Care that <em className="italic text-pine dark:text-citrus">listens first.</em>
@@ -384,24 +440,25 @@ export default function HomePage({ onNavigate }: HomePageProps) {
                 </li>
               ))}
             </ul>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ============================== TESTIMONIALS ============================== */}
       <section className="py-20 sm:py-28">
         <div className="wrap">
-          <div className="mx-auto max-w-2xl text-center">
+          <Reveal className="mx-auto max-w-2xl text-center">
             <p className="eyebrow justify-center">03 — In their words</p>
             <h2 className="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
               What our customers say
             </h2>
             <p className="mt-4 text-base text-ink-soft">Trusted by the community we serve</p>
-          </div>
+          </Reveal>
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {testimonials.map((testimonial) => (
-              <figure key={testimonial.name} className="flex flex-col rounded-3xl border border-line bg-paper-2/40 p-8">
+            {testimonials.map((testimonial, i) => (
+              <Reveal key={testimonial.name} delay={i * 0.1}>
+              <figure className="flex h-full flex-col rounded-3xl border border-line bg-paper-2/40 p-8">
                 <Quote className="h-7 w-7 rotate-180 text-citrus" aria-hidden="true" />
                 <div className="mt-4 flex gap-1" aria-label={`${testimonial.rating} out of 5 stars`}>
                   {[...Array(testimonial.rating)].map((_, i) => (
@@ -417,6 +474,7 @@ export default function HomePage({ onNavigate }: HomePageProps) {
                   {testimonial.name}
                 </figcaption>
               </figure>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -425,7 +483,7 @@ export default function HomePage({ onNavigate }: HomePageProps) {
       {/* ============================== CLOSING CTA ============================== */}
       <section className="relative overflow-hidden bg-pine text-cream">
         <div className="dotgrid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
-        <div className="wrap relative py-16 text-center sm:py-24">
+        <Reveal className="wrap relative py-16 text-center sm:py-24">
           <p className="eyebrow justify-center text-cream/60">Still deciding?</p>
           <h2 className="mx-auto mt-4 max-w-2xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
             Need help or have questions?
@@ -442,7 +500,7 @@ export default function HomePage({ onNavigate }: HomePageProps) {
               Contact us
             </button>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

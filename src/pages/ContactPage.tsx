@@ -4,6 +4,7 @@ import {
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import PageIntro from '../components/PageIntro';
+import Reveal from '../components/Reveal';
 
 const socials = [
   { label: 'Facebook', href: 'https://facebook.com/benbolpharmacy', Icon: Facebook },
@@ -77,7 +78,7 @@ export default function ContactPage() {
       <section className="py-16 sm:py-24">
         <div className="wrap grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
           {/* Contact details */}
-          <div>
+          <Reveal>
             <p className="eyebrow">Get in touch</p>
             <h2 className="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
               Call, write or <em className="italic text-pine dark:text-citrus">visit us.</em>
@@ -185,10 +186,10 @@ export default function ContactPage() {
                 <span className="font-semibold text-ink">080002255372</span>.
               </p>
             </div>
-          </div>
+          </Reveal>
 
           {/* Form */}
-          <div className="rounded-[2rem] border border-line bg-paper-2/40 p-6 sm:p-10">
+          <Reveal delay={0.12} className="rounded-[2rem] border border-line bg-paper-2/40 p-6 sm:p-10">
             <p className="eyebrow">Send a message</p>
             <h2 className="mt-4 font-display text-3xl font-medium leading-[1.08] tracking-[-0.02em] sm:text-4xl">
               How can we help?
@@ -302,14 +303,14 @@ export default function ContactPage() {
                 </p>
               )}
             </form>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ============================== MAP ============================== */}
       <section className="border-t border-line bg-paper-2/40 py-16 sm:py-24">
         <div className="wrap">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <Reveal className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="eyebrow">Visit the counter</p>
               <h2 className="mt-4 font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
@@ -320,8 +321,8 @@ export default function ContactPage() {
               Benbol Pharmacy, Vickie&apos;s Plaza, Lekki-Epe Expressway, Sun View 2nd gate Bus stop, Opposite Peace
               Garden &amp; Crown Estates, Sangotedo, Lagos.
             </p>
-          </div>
-          <div className="mt-10 h-96 overflow-hidden rounded-[2rem] border border-line shadow-lift">
+          </Reveal>
+          <Reveal delay={0.1} className="mt-10 h-96 overflow-hidden rounded-[2rem] border border-line shadow-lift">
             <iframe
               src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3964.7!2d3.638805556!3d6.470805556!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zNsKwMjgnMTQuOSJOIDPCsDM4JzE5LjciRQ!5e0!3m2!1sen!2sng!4v1234567890"
               width="100%"
@@ -332,7 +333,7 @@ export default function ContactPage() {
               referrerPolicy="no-referrer-when-downgrade"
               title="Benbol Pharmacy Location"
             />
-          </div>
+          </Reveal>
         </div>
       </section>
     </div>

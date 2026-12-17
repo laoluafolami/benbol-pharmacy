@@ -3,6 +3,7 @@ import {
   Thermometer, Baby, Briefcase, ArrowRight, CalendarCheck, ArrowUpRight,
 } from 'lucide-react';
 import PageIntro from '../components/PageIntro';
+import Reveal from '../components/Reveal';
 
 interface ServicesPageProps {
   onNavigate: (page: string) => void;
@@ -266,8 +267,8 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
           {/* Services */}
           <div className="space-y-12 sm:space-y-16">
             {services.map((service, index) => (
+              <Reveal key={service.title} y={32}>
               <article
-                key={service.title}
                 id={`service-${index}`}
                 className="scroll-mt-32 grid gap-6 border-b border-line pb-12 last:border-b-0 last:pb-0 sm:grid-cols-[minmax(0,260px)_1fr] sm:gap-8"
               >
@@ -314,6 +315,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
                   </button>
                 </div>
               </article>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -322,7 +324,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
       {/* ============================== ADDITIONAL BENEFITS ============================== */}
       <section className="border-y border-line bg-paper-2/40 py-16 sm:py-24">
         <div className="wrap">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <Reveal className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="eyebrow">Beyond the shelf</p>
               <h2 className="mt-4 max-w-xl font-display text-3xl font-medium leading-[1.08] tracking-[-0.02em] sm:text-4xl">
@@ -332,9 +334,9 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
             <p className="max-w-sm text-base leading-relaxed text-ink-soft">
               Little extras that make managing your health simpler, from the counter to your doorstep.
             </p>
-          </div>
+          </Reveal>
 
-          <div className="mt-10 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <Reveal className="mt-10 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
             {benefits.map((benefit) => (
               <div key={benefit.title} className="flex items-start gap-3 bg-paper p-6">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pine/10 text-pine dark:bg-citrus/15 dark:text-citrus">
@@ -349,14 +351,14 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
                 </div>
               </div>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ============================== CLOSING CTA ============================== */}
       <section className="relative overflow-hidden bg-pine text-cream">
         <div className="dotgrid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
-        <div className="wrap relative py-16 text-center sm:py-24">
+        <Reveal className="wrap relative py-16 text-center sm:py-24">
           <p className="eyebrow justify-center text-cream/70">One counter, every need</p>
           <h2 className="mx-auto mt-4 max-w-2xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
             Ready to get started?
@@ -373,7 +375,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
               Contact us
             </button>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

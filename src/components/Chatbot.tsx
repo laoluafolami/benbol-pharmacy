@@ -1,7 +1,9 @@
 import { MessageCircle, X, Send, ExternalLink } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ChatMessage } from '../types';
+import { EASE } from './Reveal';
 
 interface ChatbotProps {
   onNavigate?: (page: string) => void;
@@ -339,19 +341,31 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
   };
 
   return (
-    <>
+    <AnimatePresence>
       {!isOpen && (
-        <button
+        <motion.button
+          key="chat-launcher"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-50 rounded-full bg-pine p-4 text-cream shadow-lift ring-1 ring-citrus/40 transition-all hover:scale-105 hover:bg-pine-deep"
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+          className="fixed bottom-6 right-6 z-50 rounded-full bg-pine p-4 text-cream shadow-lift ring-1 ring-citrus/40 transition-colors hover:bg-pine-deep"
           aria-label="Open chat"
         >
           <MessageCircle className="w-6 h-6" />
-        </button>
+        </motion.button>
       )}
 
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 flex w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl border border-line bg-paper text-ink shadow-lift">
+        <motion.div
+          key="chat-panel"
+          initial={{ opacity: 0, y: 28, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 20, scale: 0.96 }}
+          transition={{ duration: 0.32, ease: EASE }}
+          className="fixed bottom-6 right-6 z-50 flex w-96 max-w-[calc(100vw-3rem)] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-line bg-paper text-ink shadow-lift"
+        >
           <div className="flex items-center justify-between bg-pine-deep p-4 text-cream">
             <div className="flex items-center space-x-3">
               <div className="rounded-full bg-cream p-2">
@@ -522,8 +536,8 @@ export default function Chatbot({ onNavigate }: ChatbotProps) {
               </div>
             </div>
           )}
-        </div>
+        </motion.div>
       )}
-    </>
+    </AnimatePresence>
   );
 }

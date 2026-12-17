@@ -1,7 +1,9 @@
 import { Calendar, Clock, Phone, ArrowUpRight, Mail } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { motion } from 'framer-motion';
 import PageIntro from '../components/PageIntro';
+import Reveal, { EASE } from '../components/Reveal';
 
 interface BlogPageProps {
   onNavigate?: (page: string) => void;
@@ -214,7 +216,13 @@ export default function BlogPage({ onNavigate }: BlogPageProps) {
 
           {/* Featured article */}
           {featured && (
-            <article className="mt-10 grid overflow-hidden rounded-[2rem] border border-line bg-paper-2/30 lg:grid-cols-[1.15fr_1fr]">
+            <motion.article
+              key={featured.title}
+              initial={{ opacity: 0, y: 26 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, ease: EASE }}
+              className="mt-10 grid overflow-hidden rounded-[2rem] border border-line bg-paper-2/30 lg:grid-cols-[1.15fr_1fr]"
+            >
               <div className="relative aspect-[16/10] lg:aspect-auto lg:min-h-[380px]">
                 <img
                   src={featured.image}
@@ -232,14 +240,22 @@ export default function BlogPage({ onNavigate }: BlogPageProps) {
                   <ArticleMeta article={featured} />
                 </div>
               </div>
-            </article>
+            </motion.article>
           )}
 
           {/* Grid */}
           {rest.length > 0 && (
             <div className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {rest.map((article) => (
-                <article key={article.title} className="group">
+              {rest.map((article, i) => (
+                <motion.article
+                  key={article.title}
+                  layout
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.6, delay: (i % 3) * 0.08, ease: EASE }}
+                  className="group"
+                >
                   <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-paper-2">
                     <img
                       src={article.image}
@@ -255,7 +271,7 @@ export default function BlogPage({ onNavigate }: BlogPageProps) {
                     </h2>
                     <p className="mt-2 text-sm leading-relaxed text-ink-soft">{article.excerpt}</p>
                   </div>
-                </article>
+                </motion.article>
               ))}
             </div>
           )}
@@ -265,7 +281,7 @@ export default function BlogPage({ onNavigate }: BlogPageProps) {
       {/* ============================== NEWSLETTER ============================== */}
       <section className="border-y border-line bg-paper-2/40 py-16 sm:py-24">
         <div className="wrap">
-          <div className="relative mx-auto max-w-4xl overflow-hidden rounded-[2rem] bg-pine-deep px-8 py-12 text-cream sm:px-12">
+          <Reveal className="relative mx-auto max-w-4xl overflow-hidden rounded-[2rem] bg-pine-deep px-8 py-12 text-cream sm:px-12">
             <div className="dotgrid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
             <div className="relative grid gap-8 md:grid-cols-[1fr_1.1fr] md:items-center">
               <div>
@@ -309,13 +325,13 @@ export default function BlogPage({ onNavigate }: BlogPageProps) {
                 )}
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ============================== CLOSING CTA ============================== */}
       <section className="py-16 sm:py-24">
-        <div className="wrap text-center">
+        <Reveal className="wrap text-center">
           <p className="eyebrow justify-center">Talk to a pharmacist</p>
           <h2 className="mx-auto mt-4 max-w-2xl font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] sm:text-5xl">
             Have a <em className="italic text-pine dark:text-citrus">health question?</em>
@@ -332,7 +348,7 @@ export default function BlogPage({ onNavigate }: BlogPageProps) {
               Send a message
             </button>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

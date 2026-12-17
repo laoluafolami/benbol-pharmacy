@@ -194,6 +194,21 @@
   }
 }
 
+
+/* 3D hero ring carousel */
+.stage3d {
+  --radius: 205px;
+}
+@media (min-width: 640px) {
+  .stage3d {
+    --radius: 270px;
+  }
+}
+.face3d {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -204,5 +219,8 @@
   }
   .animate-spin-slow {
     animation: none;
+  }
+  .stage3d {
+    transform: none !important;
   }
 }

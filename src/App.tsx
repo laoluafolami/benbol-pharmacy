@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Chatbot from './components/Chatbot';
@@ -125,10 +126,30 @@ function App() {
 
   const isAdminPage = currentPage === 'admin' || currentPage === 'admin-users' || currentPage === 'analytics' || currentPage === 'invoice' || currentPage === 'backup-restore' || currentPage === 'reset-password';
 
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 26, restDelta: 0.001 });
+
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900 transition-colors duration-200">
+    <div className="min-h-screen bg-paper transition-colors duration-200">
+      {!isAdminPage && (
+        <motion.div
+          className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-citrus via-citrus to-sage"
+          style={{ scaleX: progress }}
+          aria-hidden="true"
+        />
+      )}
       {!isAdminPage && <Header currentPage={currentPage} onNavigate={handleNavigate} />}
-      <main>{renderPage()}</main>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.main
+          key={currentPage}
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {renderPage()}
+        </motion.main>
+      </AnimatePresence>
       {!isAdminPage && <Footer onNavigate={handleNavigate} />}
       {!isAdminPage && <Chatbot onNavigate={handleNavigate} />}
     </div>

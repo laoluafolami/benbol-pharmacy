@@ -1,5 +1,6 @@
 import { Menu, X, Phone, Moon, Sun, Clock, MapPin, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface HeaderProps {
@@ -26,7 +27,12 @@ export default function Header({ currentPage, onNavigate }: HeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-50">
+    <motion.header
+      className="sticky top-0 z-50"
+      initial={{ y: -32, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+    >
       {/* Top strip: hours + phone */}
       <div className="bg-pine-deep text-cream/70">
         <div className="wrap flex h-9 items-center justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.16em]">
@@ -150,6 +156,6 @@ export default function Header({ currentPage, onNavigate }: HeaderProps) {
           </nav>
         )}
       </div>
-    </header>
+    </motion.header>
   );
 }
