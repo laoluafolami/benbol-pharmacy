@@ -18,6 +18,11 @@ const heroImages = [
   { url: '/carousel-3.jpg', alt: 'Smiling Benbol pharmacist in a white coat', title: 'Meet your pharmacist' },
   { url: '/carousel-4.jpg', alt: 'Prescription pills spilling from a bottle', title: 'Prescriptions, filled with care' },
   { url: '/carousel-5.jpg', alt: 'Colourful capsules and tablets', title: 'Genuine medicines only' },
+  { url: '/carousel-6.jpg', alt: 'White capsules resting on a fresh green leaf', title: 'Wellness, rooted in nature' },
+  { url: '/carousel-7.jpg', alt: 'Neat rows of pink tablets in a metallic blister tray', title: 'Sealed for your safety' },
+  { url: '/carousel-8.jpg', alt: 'Healthcare professional in a white coat checking notes on a tablet', title: 'Advice you can trust' },
+  { url: '/carousel-9.jpg', alt: 'Clinician discussing care with an older patient across a desk', title: 'Caring for every generation' },
+  { url: '/carousel-10.jpg', alt: 'Healthcare team in white coats reviewing a chart together', title: 'A team behind every prescription' },
 ];
 
 const services = [

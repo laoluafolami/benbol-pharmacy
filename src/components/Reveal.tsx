@@ -10,11 +10,13 @@ interface RevealProps {
   y?: number;
   x?: number;
   once?: boolean;
-  amount?: number;
+  amount?: number | 'some' | 'all';
 }
 
 /** Scroll-triggered fade/slide reveal. Falls back to static content with reduced motion. */
-export default function Reveal({ children, className, delay = 0, y = 26, x = 0, once = true, amount = 0.2 }: RevealProps) {
+// `amount` defaults to 'some' (any pixel in view): a fractional threshold can never be
+// met by a wrapper taller than about five viewports (e.g. the legal pages), leaving them hidden.
+export default function Reveal({ children, className, delay = 0, y = 26, x = 0, once = true, amount = 'some' }: RevealProps) {
   const reduce = useReducedMotion();
   if (reduce) return <div className={className}>{children}</div>;
 
