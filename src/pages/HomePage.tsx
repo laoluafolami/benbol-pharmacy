@@ -5,7 +5,7 @@ import {
 import { useEffect } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import HeroCarousel3D from '../components/HeroCarousel3D';
-import Reveal from '../components/Reveal';
+import Reveal, { EASE } from '../components/Reveal';
 import { keepDatabaseAlive } from '../lib/keepAlive';
 
 interface HomePageProps {
@@ -13,11 +13,11 @@ interface HomePageProps {
 }
 
 const heroImages = [
-  { url: '/carousel-1.jpg', alt: 'Benbol Pharmacy - Professional pharmaceutical services' },
-  { url: '/carousel-2.jpg', alt: 'Expert pharmacist ready to assist you' },
-  { url: '/carousel-3.jpg', alt: 'Quality healthcare and patient care' },
-  { url: '/carousel-4.jpg', alt: 'Comprehensive pharmacy services' },
-  { url: '/carousel-5.jpg', alt: 'Your trusted healthcare partner' },
+  { url: '/carousel-1.jpg', alt: 'Benbol Pharmacy shelves stocked with genuine medications', title: 'The dispensary' },
+  { url: '/carousel-2.jpg', alt: 'Syringe and vials ready for immunisation services', title: 'Vaccines & immunisation' },
+  { url: '/carousel-3.jpg', alt: 'Smiling Benbol pharmacist in a white coat', title: 'Meet your pharmacist' },
+  { url: '/carousel-4.jpg', alt: 'Prescription pills spilling from a bottle', title: 'Prescriptions, filled with care' },
+  { url: '/carousel-5.jpg', alt: 'Colourful capsules and tablets', title: 'Genuine medicines only' },
 ];
 
 const services = [
@@ -145,34 +145,37 @@ export default function HomePage({ onNavigate }: HomePageProps) {
     <div>
       {/* ============================== HERO ============================== */}
       <section className="relative overflow-hidden bg-pine-deep text-cream">
-        {/* Ambient backdrop */}
+        {/* Stage lighting */}
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <div className="dotgrid absolute inset-0 opacity-40" />
+          <div className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_0%,#1d5644_0%,#0b2a20_55%,#061a13_100%)]" />
+          <div className="dotgrid absolute inset-0 opacity-25" />
+          <div className="hero-grain absolute inset-0 opacity-[0.07] mix-blend-overlay" />
           <motion.div
-            className="absolute -left-48 top-1/4 h-[560px] w-[560px] rounded-full bg-citrus/15 blur-[120px]"
-            animate={{ x: [0, 70, 0], y: [0, -40, 0], scale: [1, 1.18, 1] }}
-            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute left-1/2 top-[-24%] h-[560px] w-[900px] -translate-x-1/2 rounded-[100%] bg-[radial-gradient(closest-side,rgba(245,239,226,0.20),rgba(245,239,226,0)_70%)] blur-2xl"
+            animate={{ opacity: [0.6, 1, 0.6] }}
+            transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
           />
-          <motion.div
-            className="absolute -right-24 -top-24 h-[460px] w-[460px] rounded-full bg-sage/20 blur-[110px]"
-            animate={{ x: [0, -60, 0], y: [0, 50, 0] }}
-            transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/45 to-transparent" />
+          <div className="absolute -left-48 top-1/3 h-[500px] w-[500px] rounded-full bg-sage/[0.14] blur-[130px]" />
+          <div className="absolute -right-40 top-1/4 h-[500px] w-[500px] rounded-full bg-citrus/[0.12] blur-[130px]" />
+          <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/45 to-transparent" />
         </div>
 
-        <div className="wrap relative grid items-center gap-14 py-16 lg:grid-cols-[1.05fr_1fr] lg:py-24">
-          <motion.div
-            variants={heroContainer}
-            initial="hidden"
-            animate="show"
-          >
-            <motion.p variants={heroItem} className="eyebrow text-cream/80">
-              Your health, our priority
+        <div className="wrap relative flex flex-col items-center pt-8 text-center sm:pt-10">
+          <motion.div variants={heroContainer} initial="hidden" animate="show" className="flex flex-col items-center">
+            <motion.p
+              variants={heroItem}
+              className="inline-flex items-center gap-2.5 rounded-full border border-cream/15 bg-cream/[0.06] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/85 backdrop-blur-md"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-citrus opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-citrus" />
+              </span>
+              Open today · 8:00 am – 8:00 pm
             </motion.p>
+
             <motion.h1
               variants={heroItem}
-              className="mt-6 font-display text-[2.75rem] font-medium leading-[0.98] tracking-[-0.03em] sm:text-6xl lg:text-[4.5rem]"
+              className="mt-4 max-w-5xl font-display text-[2.7rem] font-medium leading-[0.94] tracking-[-0.035em] sm:text-6xl lg:text-[4.5rem]"
             >
               Excellence in
               <br />
@@ -192,15 +195,18 @@ export default function HomePage({ onNavigate }: HomePageProps) {
                     strokeLinecap="round"
                     initial={{ pathLength: 0, opacity: 0 }}
                     animate={{ pathLength: 1, opacity: 1 }}
-                    transition={{ duration: 1.3, delay: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 1.3, delay: 0.75, ease: EASE }}
                   />
                 </svg>
               </span>
             </motion.h1>
-            <motion.p variants={heroItem} className="mt-7 max-w-lg text-lg leading-relaxed text-cream/75">
-              Trusted by thousands for quality medications, expert consultation, and compassionate care.
+
+            <motion.p variants={heroItem} className="mt-4 max-w-xl text-base leading-relaxed text-cream/75 sm:text-lg">
+              Quality medications, expert consultation, and compassionate care — from our counter in Sangotedo
+              to your front door.
             </motion.p>
-            <motion.div variants={heroItem} className="mt-9 flex flex-col gap-3 sm:flex-row">
+
+            <motion.div variants={heroItem} className="mt-6 flex flex-col items-center gap-3 sm:flex-row">
               <motion.button
                 onClick={() => onNavigate('appointment')}
                 className="btn-light !px-7 !py-3.5"
@@ -220,81 +226,30 @@ export default function HomePage({ onNavigate }: HomePageProps) {
               </motion.button>
             </motion.div>
 
-            <motion.dl
-              variants={heroItem}
-              className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-cream/15 pt-8"
-            >
+            <motion.dl variants={heroItem} className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-cream/70 sm:gap-x-7">
               {[
-                { value: '15+', label: 'Years experience' },
-                { value: '5000+', label: 'Happy customers' },
-                { value: '24/7', label: 'Support available' },
-              ].map((stat) => (
-                <div key={stat.label}>
-                  <dd className="font-display text-3xl font-medium text-cream sm:text-4xl">{stat.value}</dd>
-                  <dt className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-cream/65">
-                    {stat.label}
-                  </dt>
+                { value: '15+', label: 'years experience' },
+                { value: '5000+', label: 'happy customers' },
+                { value: '24/7', label: 'support available' },
+              ].map((stat, i) => (
+                <div key={stat.label} className="flex items-center gap-2">
+                  {i > 0 && <span className="mr-3 h-1 w-1 rounded-full bg-citrus/70 sm:mr-5" aria-hidden="true" />}
+                  <dd className="font-display text-xl font-medium leading-none text-cream">{stat.value}</dd>
+                  <dt>{stat.label}</dt>
                 </div>
               ))}
             </motion.dl>
           </motion.div>
-
-          {/* 3D rotating photo ring */}
-          <motion.div
-            className="relative"
-            initial={{ opacity: 0, scale: 0.9, y: 30 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <HeroCarousel3D images={heroImages} />
-
-            {/* Floating glass badges */}
-            <motion.div
-              className="pointer-events-none absolute -left-1 top-4 hidden items-center gap-2 rounded-full border border-cream/20 bg-pine-deep/75 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-cream shadow-lift backdrop-blur-md sm:flex lg:-left-6"
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-citrus opacity-70" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-citrus" />
-              </span>
-              Open today · 8am–8pm
-            </motion.div>
-            <motion.div
-              className="pointer-events-none absolute -right-1 top-1/3 hidden items-center gap-2 rounded-2xl border border-cream/20 bg-pine-deep/75 px-4 py-3 text-cream shadow-lift backdrop-blur-md md:flex lg:-right-4"
-              animate={{ y: [0, 12, 0] }}
-              transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
-            >
-              <Shield className="h-5 w-5 text-citrus" aria-hidden="true" />
-              <span className="text-left">
-                <span className="block font-display text-base font-medium leading-tight">100% authentic</span>
-                <span className="text-[10px] uppercase tracking-[0.18em] text-cream/75">Licensed pharmacy</span>
-              </span>
-            </motion.div>
-          </motion.div>
         </div>
 
-        {/* Rotating certification seal */}
+        {/* 3D photo showcase */}
         <motion.div
-          className="pointer-events-none absolute bottom-10 left-6 hidden h-28 w-28 sm:block xl:left-12"
-          aria-hidden="true"
-          initial={{ opacity: 0, scale: 0.6, rotate: -30 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ duration: 0.9, delay: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          className="wrap relative mt-5 pb-6 sm:mt-6 sm:pb-8"
+          initial={{ opacity: 0, y: 44, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1.15, delay: 0.45, ease: EASE }}
         >
-          <div className="relative h-full w-full rounded-full bg-citrus text-pine-deep shadow-seal">
-            <svg viewBox="0 0 120 120" className="h-full w-full animate-spin-slow">
-              <defs>
-                <path id="seal-circle" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
-              </defs>
-              <text className="fill-pine-deep text-[9.5px] font-semibold uppercase">
-                <textPath href="#seal-circle" startOffset="0" textLength="286" lengthAdjust="spacing">
-                  Licensed pharmacy · 100% authentic ·
-                </textPath>
-              </text>
-            </svg>
-            <Shield className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2" />
-          </div>
+          <HeroCarousel3D images={heroImages} />
         </motion.div>
       </section>
 
