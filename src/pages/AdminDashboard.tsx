@@ -1,75 +1,178 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
-import { Download, Trash2, LogOut, Mail, MessageSquare, Users, Calendar, Pill, Archive, Database, RefreshCw, BarChart3, ChevronDown } from 'lucide-react';
+import {
+  BarChart3,
+  Calendar,
+  Database,
+  Download,
+  Mail,
+  MessageSquare,
+  Newspaper,
+  Pill,
+  Stethoscope,
+  User,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import Papa from 'papaparse';
 import { signOutAdmin, getCurrentUser } from '../lib/auth';
 import { logAdminAction, generateRecordSummary } from '../lib/auditLog';
 import AdminLogin from './AdminLogin';
+import AdminShell from '../components/admin/AdminShell';
+import StatCard from '../components/admin/StatCard';
+import RecordDrawer, {
+  DrawerField,
+  DrawerMessage,
+  DrawerSection,
+  RecordActionBar,
+} from '../components/admin/RecordDrawer';
+import {
+  AppointmentsList,
+  ContactsList,
+  ListEmpty,
+  MessagesList,
+  RefillsList,
+  StatusPill,
+  SubscribersList,
+} from '../components/admin/InboxLists';
+import { formatClock, formatDay, initials } from '../components/admin/format';
+import type {
+  AdminTab,
+  Appointment,
+  ChatMessage,
+  ChatSession,
+  ContactSubmission,
+  NewsletterSubscriber,
+  PrescriptionRefill,
+} from '../components/admin/types';
 
-interface ContactSubmission {
-  id: number;
-  full_name: string;
-  email: string;
-  phone: string;
-  subject: string;
-  message: string;
-  created_at: string;
-  is_read?: boolean;
-  is_archived?: boolean;
-  status?: string;
+const EMAIL_LOGIN_URL = 'https://mail.hostinger.com/v2/auth/login?_user=info%40benbolpharmacy.com&_gl=1*1k97ttf*_gcl_aw*R0NMLjE3NzQ2ODgwMzIuQ2p3S0NBanctSjNPQmhCdUVpd0F3cVpfaDJFZEhWMTJmbTZoS2RORnFkczlENjBPaWh3T2ZPR1Jrb3NkdzYyeFlqYUdvaVlQRDJ3Qm1ob0NVc0lRQXZEX0J3RQ..*_gcl_au*NzU3OTk0NzU2LjE3NzE3NTg2MDYuMTI4NDcwNDgxLjE3NzYxNzQzNTAuMTc3NjE3NjA3MQ..*FPAU*NzU3OTk0NzU2LjE3NzE3NTg2MDY.*_ga*MTU1Mzc3NDI3Ni4xNzcxNzU4NjA2*_ga_73N1QWLEMH*czE3Nzg2MDMyNzgkbzQwJGcxJHQxNzc4NjAzOTg4JGoyOCRsMSRoOTU2NzM5MjA2JGRrVnM3YXowdU1ReV9mSGxuY2RtdElWRWtORTQxeHg3Y2JB*_fplc*MHdyUzNYRFJrSnllTm5jTmJ0NThzZ3FhNDV0VEdyZDhoOHoyZmE2MVptQTlnWFJpOEtRV0dJc1RaQk8zRnp1bEJSdDV6JTJCUk8zUGRKRmhOMzhNSyUyQlJyTG5NTWNHUm9WRFhJYiUyRiUyQmFNTXV1OHJMT0wwVURDZFBaT0dLUE83TFElM0QlM0Q.';
+
+interface TabMeta {
+  id: AdminTab;
+  label: string;
+  title: string;
+  blurb: string;
+  description: string;
+  icon: LucideIcon;
+  accent: string;
+  span: string;
 }
 
-interface NewsletterSubscriber {
-  id: number;
-  email: string;
-  full_name: string;
-  created_at: string;
-  is_read?: boolean;
-  is_archived?: boolean;
+const TABS: TabMeta[] = [
+  {
+    id: 'contacts',
+    label: 'Contacts',
+    title: 'Contact submissions',
+    blurb: 'Questions, feedback and support requests from the website.',
+    description: 'Customer inquiries and support requests',
+    icon: Mail,
+    accent: '#DFA045',
+    span: 'lg:col-span-2',
+  },
+  {
+    id: 'appointments',
+    label: 'Appointments',
+    title: 'Appointments',
+    blurb: 'Consultation and service bookings made through the site.',
+    description: 'Scheduled consultations and visits',
+    icon: Calendar,
+    accent: '#8FD3B6',
+    span: 'lg:col-span-2',
+  },
+  {
+    id: 'refills',
+    label: 'Refills',
+    title: 'Prescription refills',
+    blurb: 'Refill requests waiting to be prepared or reviewed.',
+    description: 'Prescription refill requests awaiting review',
+    icon: Pill,
+    accent: '#A5B4FC',
+    span: 'lg:col-span-2',
+  },
+  {
+    id: 'subscribers',
+    label: 'Subscribers',
+    title: 'Newsletter subscribers',
+    blurb: 'People who signed up for pharmacy news and offers.',
+    description: 'Newsletter sign-ups and audience growth',
+    icon: Newspaper,
+    accent: '#F0A58B',
+    span: 'lg:col-span-3',
+  },
+  {
+    id: 'messages',
+    label: 'Chat',
+    title: 'Chat conversations',
+    blurb: 'Live chat transcripts, grouped by visitor session.',
+    description: 'Live chat sessions and transcripts',
+    icon: MessageSquare,
+    accent: '#7DD3FC',
+    span: 'sm:col-span-2 lg:col-span-3',
+  },
+];
+
+const CONTACT_STATUS_OPTIONS = [
+  { value: 'new', label: 'New' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'in-progress', label: 'In progress' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
+const BOOKING_STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'in-progress', label: 'In progress' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+function ReadState({ isRead, isArchived }: { isRead?: boolean; isArchived?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {!isRead && !isArchived && (
+        <span className="rounded-full bg-citrus px-2.5 py-1 text-[11px] font-bold text-[#06140f]">
+          Unread
+        </span>
+      )}
+      {isRead && (
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-sage">
+          Read
+        </span>
+      )}
+      {isArchived && (
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-sage">
+          Archived
+        </span>
+      )}
+    </div>
+  );
 }
 
-interface ChatMessage {
-  id: number;
-  message: string;
-  sender: string;
-  session_id: string;
-  user_name?: string;
-  user_email?: string;
-  created_at: string;
-  is_read?: boolean;
-  is_archived?: boolean;
-}
-
-interface Appointment {
-  id: number;
-  full_name: string;
-  email: string;
-  phone: string;
-  service_type: string;
-  preferred_date: string;
-  preferred_time: string;
-  message: string;
-  created_at: string;
-  is_read?: boolean;
-  is_archived?: boolean;
-  status?: string;
-}
-
-interface PrescriptionRefill {
-  id: number;
-  full_name: string;
-  email: string;
-  phone: string;
-  prescription_number: string;
-  medication_name: string;
-  prescribing_doctor: string;
-  additional_notes: string;
-  created_at: string;
-  is_read?: boolean;
-  is_archived?: boolean;
-  status?: string;
+function LoadingRows() {
+  return (
+    <div className="space-y-2 p-2" role="status" aria-label="Loading records">
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="flex items-center gap-4 rounded-2xl px-3 py-3.5"
+          style={{ opacity: 1 - i * 0.18 }}
+        >
+          <div className="h-11 w-11 shrink-0 animate-pulse rounded-2xl bg-white/[0.07]" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3 w-2/5 animate-pulse rounded-full bg-white/[0.08]" />
+            <div className="h-2.5 w-3/5 animate-pulse rounded-full bg-white/[0.05]" />
+          </div>
+          <div className="hidden h-6 w-20 animate-pulse rounded-full bg-white/[0.06] sm:block" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 interface AdminDashboardProps {
@@ -79,7 +182,7 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ onNavigateToUsers, onNavigateToBackup, onNavigateToAnalytics }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState('contacts');
+  const [activeTab, setActiveTab] = useState<AdminTab>('contacts');
   const [contacts, setContacts] = useState<ContactSubmission[]>([]);
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -88,14 +191,21 @@ export default function AdminDashboard({ onNavigateToUsers, onNavigateToBackup, 
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [expandedContactId, setExpandedContactId] = useState<number | null>(null);
+  const [selectedSubscriber, setSelectedSubscriber] = useState<NewsletterSubscriber | null>(null);
   const [selectedAppointmentDetail, setSelectedAppointmentDetail] = useState<Appointment | null>(null);
   const [selectedRefillDetail, setSelectedRefillDetail] = useState<PrescriptionRefill | null>(null);
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  // Keep the last selected record so drawers animate out with their content intact.
+  const lastContactRef = useRef<ContactSubmission | null>(null);
+  const lastSubscriberRef = useRef<NewsletterSubscriber | null>(null);
+  const lastSessionRef = useRef<ChatSession | null>(null);
+  const lastAppointmentRef = useRef<Appointment | null>(null);
+  const lastRefillRef = useRef<PrescriptionRefill | null>(null);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [userRole, setUserRole] = useState<'admin' | 'manager' | 'viewer' | null>(null);
   const [showUnreadOnly, setShowUnreadOnly] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const [updateTrigger, setUpdateTrigger] = useState(0); // Force re-render trigger
+  const [updateTrigger, setUpdateTrigger] = useState(0);
 
   useEffect(() => {
     checkAuth();
@@ -608,24 +718,6 @@ export default function AdminDashboard({ onNavigateToUsers, onNavigateToBackup, 
     return filtered;
   };
 
-  const getStatusBadgeColor = (status?: string) => {
-    switch (status) {
-      case 'new':
-        return 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300';
-      case 'pending':
-        return 'bg-yellow-100 dark:bg-yellow-900 text-yellow-700 dark:text-yellow-300';
-      case 'in-progress':
-        return 'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300';
-      case 'completed':
-        return 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300';
-      case 'cancelled':
-        return 'bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300';
-      default:
-        return 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300';
-    }
-  };
-
-  // Helper function to check if an item is "active" (needs attention)
   const isActiveItem = (item: any): boolean => {
     if (!item.status) return true; // Items without status are considered active
     return !['completed', 'cancelled'].includes(item.status.toLowerCase());
@@ -693,10 +785,10 @@ export default function AdminDashboard({ onNavigateToUsers, onNavigateToBackup, 
   const deleteRecord = async (table: string, id: number) => {
     if (!canDelete()) {
       alert('You do not have permission to delete records. Only Admins can delete records from the database.');
-      return;
+      return false;
     }
-    
-    if (!confirm('Are you sure you want to delete this record?')) return;
+
+    if (!confirm('Are you sure you want to delete this record?')) return false;
     
     try {
       const { error } = await supabase.from(table).delete().eq('id', id);
@@ -732,20 +824,22 @@ export default function AdminDashboard({ onNavigateToUsers, onNavigateToBackup, 
       }
       
       refreshData(); // Refresh all data after deletion
+      return true;
     } catch (error) {
       console.error('Error deleting record:', error);
       // Show user-friendly error message
       alert('Failed to delete record. Please check your permissions and try again.');
+      return false;
     }
   };
 
   const deleteChatSession = async (sessionId: string, messages: ChatMessage[]) => {
     if (!canDelete()) {
       alert('You do not have permission to delete records. Only Admins can delete records from the database.');
-      return;
+      return false;
     }
-    
-    if (!confirm('Delete this entire chat session?')) return;
+
+    if (!confirm('Delete this entire chat session?')) return false;
     
     try {
       // Delete all messages in the session
@@ -782,10 +876,12 @@ export default function AdminDashboard({ onNavigateToUsers, onNavigateToBackup, 
       }
       
       refreshData(); // Refresh all data after deletion
+      return true;
     } catch (error) {
       console.error('Error deleting chat session:', error);
       // Show user-friendly error message
       alert('Failed to delete chat session. Please check your permissions and try again.');
+      return false;
     }
   };
 
@@ -885,1110 +981,634 @@ export default function AdminDashboard({ onNavigateToUsers, onNavigateToBackup, 
     return <AdminLogin onLoginSuccess={checkAuth} />;
   }
 
+  lastContactRef.current = expandedContactId === null ? lastContactRef.current : contacts.find(c => c.id === expandedContactId) || lastContactRef.current;
+  lastSubscriberRef.current = selectedSubscriber || lastSubscriberRef.current;
+  lastAppointmentRef.current = selectedAppointmentDetail || lastAppointmentRef.current;
+  lastRefillRef.current = selectedRefillDetail || lastRefillRef.current;
+
+  const drawerContact = expandedContactId === null ? null : contacts.find(c => c.id === expandedContactId) || lastContactRef.current;
+  const drawerSubscriber = selectedSubscriber || lastSubscriberRef.current;
+  const drawerAppointment = selectedAppointmentDetail || lastAppointmentRef.current;
+  const drawerRefill = selectedRefillDetail || lastRefillRef.current;
+
+  const allSessions = groupMessagesBySession(messages);
+  const drawerSession = expandedSessionId === null ? null : allSessions.find(s => s.sessionId === expandedSessionId) || lastSessionRef.current;
+  if (expandedSessionId !== null && drawerSession) lastSessionRef.current = drawerSession;
+
+  const tab = TABS.find(t => t.id === activeTab) || TABS[0];
+
+  const filteredContacts = getFilteredData(contacts);
+  const filteredSubscribers = getFilteredData(subscribers);
+  const filteredAppointments = getFilteredData(appointments);
+  const filteredRefills = getFilteredData(refills);
+  const filteredMessages = getFilteredData(messages);
+  const filteredSessions = groupMessagesBySession(filteredMessages);
+
+  const navItems = TABS.map(t => ({
+    id: t.id,
+    label: t.label,
+    icon: t.icon,
+    count: statsData[t.id].total,
+    unread: statsData[t.id].unread,
+  }));
+
+  const operations = [
+    ...(userRole === 'admin' || userRole === 'manager'
+      ? [{ label: 'Backup & restore', icon: Database, onClick: onNavigateToBackup }]
+      : []),
+    ...(userRole === 'admin' ? [{ label: 'Manage users', icon: Users, onClick: onNavigateToUsers }] : []),
+    ...(userRole === 'admin' && onNavigateToAnalytics
+      ? [{ label: 'Analytics', icon: BarChart3, onClick: onNavigateToAnalytics }]
+      : []),
+  ];
+
+  const roleLabel = userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : 'Viewer';
+
+  const selectTab = (id: string) => {
+    setActiveTab(id as AdminTab);
+    setExpandedContactId(null);
+    setSelectedSubscriber(null);
+    setSelectedAppointmentDetail(null);
+    setSelectedRefillDetail(null);
+    setExpandedSessionId(null);
+  };
+
+  const filterMode: 'active' | 'unread' | 'archived' = showArchived
+    ? 'archived'
+    : showUnreadOnly
+      ? 'unread'
+      : 'active';
+
+  const setFilterMode = (mode: 'active' | 'unread' | 'archived') => {
+    setShowUnreadOnly(mode === 'unread');
+    setShowArchived(mode === 'archived');
+  };
+
+  const visibleCount =
+    activeTab === 'contacts'
+      ? filteredContacts.length
+      : activeTab === 'appointments'
+        ? filteredAppointments.length
+        : activeTab === 'refills'
+          ? filteredRefills.length
+          : activeTab === 'subscribers'
+            ? filteredSubscribers.length
+            : filteredSessions.length;
+
+  const hasAnyRecords =
+    activeTab === 'contacts'
+      ? contacts.length > 0
+      : activeTab === 'appointments'
+        ? appointments.length > 0
+        : activeTab === 'refills'
+          ? refills.length > 0
+          : activeTab === 'subscribers'
+            ? subscribers.length > 0
+            : messages.length > 0;
+
+  const exportRows: any[] =
+    activeTab === 'contacts' ? filteredContacts : activeTab === 'appointments' ? filteredAppointments : activeTab === 'refills' ? filteredRefills : activeTab === 'subscribers' ? filteredSubscribers : filteredMessages;
+  const exportCsvName =
+    activeTab === 'contacts' ? 'contact_submissions' : activeTab === 'appointments' ? 'appointments' : activeTab === 'refills' ? 'prescription_refills' : activeTab === 'subscribers' ? 'newsletter_subscribers' : 'chat_messages';
+  const exportPdfTitle =
+    activeTab === 'contacts' ? 'Contact Submissions' : activeTab === 'appointments' ? 'Appointments' : activeTab === 'refills' ? 'Prescription Refills' : activeTab === 'subscribers' ? 'Newsletter Subscribers' : 'Chat Messages';
+
+  const emptyCopy =
+    filterMode === 'archived'
+      ? { title: 'Nothing archived here', hint: 'Records you archive will wait for you here.' }
+      : filterMode === 'unread'
+        ? { title: 'You are all caught up', hint: 'No unread records in this inbox right now.' }
+        : { title: `No ${tab.title.toLowerCase()} yet`, hint: tab.blurb };
+
+  const handleDeleteContact = async (id: number) => {
+    if (await deleteRecord('contact_submissions', id)) setExpandedContactId(null);
+  };
+  const handleDeleteSubscriber = async (id: number) => {
+    if (await deleteRecord('newsletter_subscribers', id)) setSelectedSubscriber(null);
+  };
+  const handleDeleteAppointment = async (id: number) => {
+    if (await deleteRecord('appointments', id)) setSelectedAppointmentDetail(null);
+  };
+  const handleDeleteRefill = async (id: number) => {
+    if (await deleteRecord('prescription_refills', id)) setSelectedRefillDetail(null);
+  };
+  const handleDeleteSession = async (sessionId: string, sessionMessages: ChatMessage[]) => {
+    if (await deleteChatSession(sessionId, sessionMessages)) setExpandedSessionId(null);
+  };
+
+  const handleLogout = async () => {
+    await signOutAdmin();
+    setIsAuthenticated(false);
+    setCurrentUser(null);
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-900 dark:via-slate-900 dark:to-gray-800">
-      {/* Animated background elements */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-r from-blue-400/20 to-purple-400/20 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-gradient-to-r from-cyan-400/20 to-blue-400/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-r from-purple-400/10 to-pink-400/10 rounded-full blur-3xl animate-pulse delay-500"></div>
-      </div>
-      {/* Header */}
-      <div className="relative bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl shadow-lg sticky top-0 z-40 border-b border-white/20 dark:border-gray-700/50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-              Admin Dashboard
-            </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400">Logged in as: {currentUser?.email}</p>
+    <AdminShell
+      navItems={navItems}
+      operations={operations}
+      activeTab={activeTab}
+      onSelectTab={selectTab}
+      userEmail={currentUser?.email}
+      roleLabel={roleLabel}
+      emailHref={EMAIL_LOGIN_URL}
+      onRefresh={refreshData}
+      onLogout={handleLogout}
+    >
+      <section aria-label="Inbox overview" data-refresh={updateTrigger} className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        {TABS.map((t, i) => (
+          <div key={t.id} className={t.span}>
+            <StatCard
+              label={t.title}
+              description={t.description}
+              icon={t.icon}
+              stats={statsData[t.id]}
+              accent={t.accent}
+              active={activeTab === t.id}
+              onSelect={() => selectTab(t.id)}
+              index={i}
+            />
           </div>
-          <div className="flex items-center space-x-3">
-            {(userRole === 'admin' || userRole === 'manager') && (
-              <button
-                onClick={onNavigateToBackup}
-                className="flex items-center space-x-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-4 py-2 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 font-semibold backdrop-blur-sm"
-              >
-                <Database className="w-5 h-5" />
-                <span>Backup & Restore</span>
-              </button>
-            )}
-            {userRole === 'admin' && (
-              <button
-                onClick={onNavigateToUsers}
-                className="flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-4 py-2 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 font-semibold backdrop-blur-sm"
-              >
-                <Users className="w-5 h-5" />
-                <span>Manage Users</span>
-              </button>
-            )}
-            {userRole === 'admin' && onNavigateToAnalytics && (
-              <button
-                onClick={onNavigateToAnalytics}
-                className="flex items-center space-x-2 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white px-4 py-2 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 font-semibold backdrop-blur-sm"
-              >
-                <BarChart3 className="w-5 h-5" />
-                <span>Analytics</span>
-              </button>
-            )}
-            <a
-              href="https://mail.hostinger.com/v2/auth/login?_user=info%40benbolpharmacy.com&_gl=1*1k97ttf*_gcl_aw*R0NMLjE3NzQ2ODgwMzIuQ2p3S0NBanctSjNPQmhCdUVpd0F3cVpfaDJFZEhWMTJmbTZoS2RORnFkczlENjBPaWh3T2ZPR1Jrb3NkdzYyeFlqYUdvaVlQRDJ3Qm1ob0NVc0lRQXZEX0J3RQ..*_gcl_au*NzU3OTk0NzU2LjE3NzE3NTg2MDYuMTI4NDcwNDgxLjE3NzYxNzQzNTAuMTc3NjE3NjA3MQ..*FPAU*NzU3OTk0NzU2LjE3NzE3NTg2MDY.*_ga*MTU1Mzc3NDI3Ni4xNzcxNzU4NjA2*_ga_73N1QWLEMH*czE3Nzg2MDMyNzgkbzQwJGcxJHQxNzc4NjAzOTg4JGoyOCRsMSRoOTU2NzM5MjA2JGRrVnM3YXowdU1ReV9mSGxuY2RtdElWRWtORTQxeHg3Y2JB*_fplc*MHdyUzNYRFJrSnllTm5jTmJ0NThzZ3FhNDV0VEdyZDhoOHoyZmE2MVptQTlnWFJpOEtRV0dJc1RaQk8zRnp1bEJSdDV6JTJCUk8zUGRKRmhOMzhNSyUyQlJyTG5NTWNHUm9WRFhJYiUyRiUyQmFNTXV1OHJMT0wwVURDZFBaT0dLUE83TFElM0QlM0Q."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center space-x-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white px-4 py-2 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 font-semibold backdrop-blur-sm"
-              title="Open Benbol Pharmacy Email"
-            >
-              <Mail className="w-5 h-5" />
-              <span>Email</span>
-            </a>
-            <button
-              onClick={refreshData}
-              className="flex items-center space-x-2 bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white px-4 py-2 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 font-semibold backdrop-blur-sm"
-              title="Refresh all data"
-            >
-              <RefreshCw className="w-5 h-5" />
-              <span>Refresh</span>
-            </button>
-            <button
-              onClick={async () => {
-                await signOutAdmin();
-                setIsAuthenticated(false);
-                setCurrentUser(null);
-              }}
-              className="flex items-center space-x-2 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-            >
-              <LogOut className="w-5 h-5" />
-              <span>Logout</span>
-            </button>
-          </div>
-        </div>
-      </div>
+        ))}
+      </section>
 
-      {/* Glass Morphism Stats Cards */}
-      <div className="relative bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-blue-900/20 dark:to-purple-900/20 py-8">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-400/10 via-purple-400/10 to-pink-400/10 backdrop-blur-3xl"></div>
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8" key={updateTrigger}>
-            {[
-              { 
-                id: 'contacts', 
-                label: 'Contact Submissions', 
-                icon: Mail, 
-                count: statsData.contacts.total,
-                gradient: 'from-blue-500 to-cyan-500',
-                bgGradient: 'from-blue-500/20 to-cyan-500/20',
-                description: 'Customer inquiries and support requests'
-              },
-              { 
-                id: 'appointments', 
-                label: 'Appointments', 
-                icon: Calendar, 
-                count: statsData.appointments.total,
-                gradient: 'from-green-500 to-emerald-500',
-                bgGradient: 'from-green-500/20 to-emerald-500/20',
-                description: 'Scheduled consultations and meetings'
-              },
-              { 
-                id: 'refills', 
-                label: 'Prescription Refills', 
-                icon: Pill, 
-                count: statsData.refills.total,
-                gradient: 'from-purple-500 to-violet-500',
-                bgGradient: 'from-purple-500/20 to-violet-500/20',
-                description: 'Medication refill requests'
-              },
-              { 
-                id: 'subscribers', 
-                label: 'Newsletter Subscribers', 
-                icon: Mail, 
-                count: statsData.subscribers.total,
-                gradient: 'from-orange-500 to-red-500',
-                bgGradient: 'from-orange-500/20 to-red-500/20',
-                description: 'Active newsletter subscriptions'
-              },
-              { 
-                id: 'messages', 
-                label: 'Chat Messages', 
-                icon: MessageSquare, 
-                count: statsData.messages.total,
-                gradient: 'from-pink-500 to-rose-500',
-                bgGradient: 'from-pink-500/20 to-rose-500/20',
-                description: 'Live chat conversations'
-              },
-            ].map((card) => {
-              const Icon = card.icon;
-              const stats = statsData[card.id as keyof typeof statsData];
-              
-              return (
-                <button
-                  key={card.id}
-                  onClick={() => setActiveTab(card.id)}
-                  className={`group relative overflow-hidden rounded-2xl backdrop-blur-xl border border-white/20 dark:border-gray-700/50 transition-all duration-300 hover:scale-105 hover:shadow-2xl ${
-                    activeTab === card.id
-                      ? 'shadow-2xl ring-2 ring-white/30 dark:ring-gray-600/50'
-                      : 'hover:shadow-xl'
-                  }`}
-                >
-                  {/* Glass morphism background */}
-                  <div className={`absolute inset-0 bg-gradient-to-br ${card.bgGradient} opacity-80`}></div>
-                  <div className="absolute inset-0 bg-white/10 dark:bg-gray-800/20 backdrop-blur-xl"></div>
-                  
-                  {/* Content */}
-                  <div className="relative z-10 p-6">
-                    {/* Icon and unread badge */}
-                    <div className="flex items-center justify-between mb-4">
-                      <div className={`p-3 rounded-xl bg-gradient-to-r ${card.gradient} shadow-lg`}>
-                        <Icon className="w-6 h-6 text-white" />
-                      </div>
-                      {stats.unread > 0 && (
-                        <div className="relative">
-                          <div className="absolute -inset-1 bg-gradient-to-r from-red-500 to-pink-500 rounded-full blur opacity-75 group-hover:opacity-100 transition duration-300"></div>
-                          <span className="relative bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
-                            {stats.unread} new
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    
-                    {/* Main count */}
-                    <div className="mb-2">
-                      <div className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
-                        {card.count.toLocaleString()}
-                      </div>
-                      <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {card.label}
-                        {(card.id === 'contacts' || card.id === 'appointments' || card.id === 'refills') && (
-                          <div className="text-xs text-gray-500 dark:text-gray-500 font-normal">
-                            Active Items
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    
-                    {/* Description */}
-                    <div className="text-xs text-gray-600 dark:text-gray-400 mb-3 leading-relaxed">
-                      {card.description}
-                      {stats.allTotal > stats.total && (
-                        <div className="mt-1 text-xs text-gray-500 dark:text-gray-500">
-                          ({stats.allTotal - stats.total} completed/cancelled)
-                        </div>
-                      )}
-                    </div>
-                    
-                    {/* Stats breakdown */}
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="text-gray-600 dark:text-gray-400">Active & Viewed</span>
-                        <span className="font-semibold text-green-600 dark:text-green-400">
-                          {stats.viewed} ({stats.total > 0 ? Math.round((stats.viewed / stats.total) * 100) : 0}%)
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="text-gray-600 dark:text-gray-400">Active & Unread</span>
-                        <span className="font-semibold text-blue-600 dark:text-blue-400">
-                          {stats.unread} ({stats.total > 0 ? Math.round((stats.unread / stats.total) * 100) : 0}%)
-                        </span>
-                      </div>
-                      {(stats.completed > 0 || stats.cancelled > 0) && (
-                        <>
-                          {stats.completed > 0 && (
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="text-gray-600 dark:text-gray-400">Completed</span>
-                              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                {stats.completed}
-                              </span>
-                            </div>
-                          )}
-                          {stats.cancelled > 0 && (
-                            <div className="flex justify-between items-center text-xs">
-                              <span className="text-gray-600 dark:text-gray-400">Cancelled</span>
-                              <span className="font-semibold text-red-600 dark:text-red-400">
-                                {stats.cancelled}
-                              </span>
-                            </div>
-                          )}
-                        </>
-                      )}
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="text-gray-600 dark:text-gray-400">Archived</span>
-                        <span className="font-semibold text-yellow-600 dark:text-yellow-400">
-                          {stats.archived}
-                        </span>
-                      </div>
-                      
-                      {/* Progress bar */}
-                      <div className="mt-3">
-                        <div className="flex text-xs text-gray-600 dark:text-gray-400 mb-1">
-                          <span>Active Items Progress</span>
-                        </div>
-                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
-                          <div className="h-full flex">
-                            <div 
-                              className="bg-gradient-to-r from-green-400 to-green-500 transition-all duration-500"
-                              style={{ width: `${stats.total > 0 ? (stats.viewed / stats.total) * 100 : 0}%` }}
-                              title={`${stats.viewed} viewed items`}
-                            ></div>
-                            <div 
-                              className="bg-gradient-to-r from-blue-400 to-blue-500 transition-all duration-500"
-                              style={{ width: `${stats.total > 0 ? (stats.unread / stats.total) * 100 : 0}%` }}
-                              title={`${stats.unread} unread items`}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Hover effect overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/5 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                </button>
-              );
-            })}
+      <section
+        aria-label={tab.title}
+        className="overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#081c15]/75 shadow-[0_40px_90px_-50px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] px-5 py-5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ring-white/10"
+              style={{ background: `${tab.accent}1f`, color: tab.accent }}
+            >
+              <tab.icon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-xl leading-tight text-[#F5EFE2]">{tab.title}</h2>
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-sage">
+                  {visibleCount}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-xs text-sage/60">{tab.blurb}</p>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* Navigation Tabs */}
-      <div className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl border-b border-gray-200/50 dark:border-gray-700/50 z-30 shadow-lg flex justify-center">
-        <div 
-          className="w-full overflow-x-auto overflow-y-hidden scrollbar-hide flex justify-center"
-          style={{ 
-            scrollbarWidth: 'none', 
-            msOverflowStyle: 'none',
-            WebkitOverflowScrolling: 'touch'
-          }}
-        >
-          <div className="flex px-4 py-2">
-            {[
-              { id: 'contacts', label: 'Contact Submissions', icon: Mail, color: 'from-blue-500 to-cyan-500' },
-              { id: 'appointments', label: 'Appointments', icon: Calendar, color: 'from-green-500 to-emerald-500' },
-              { id: 'refills', label: 'Prescription Refills', icon: Pill, color: 'from-purple-500 to-violet-500' },
-              { id: 'subscribers', label: 'Newsletter Subscribers', icon: Mail, color: 'from-orange-500 to-red-500' },
-              { id: 'messages', label: 'Chat Messages', icon: MessageSquare, color: 'from-pink-500 to-rose-500' },
-            ].map((tab, index) => {
-              const Icon = tab.icon;
-              
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`group relative flex items-center space-x-3 px-6 py-3 mx-1 rounded-2xl font-bold text-sm transition-all duration-300 whitespace-nowrap flex-shrink-0 overflow-hidden ${
-                    activeTab === tab.id
-                      ? 'text-white shadow-2xl transform scale-105'
-                      : 'text-gray-600 dark:text-gray-400 hover:text-white hover:scale-105 hover:shadow-xl'
-                  }`}
-                  style={{
-                    animationDelay: `${index * 100}ms`
-                  }}
-                >
-                  {/* Animated Background */}
-                  <div className={`absolute inset-0 transition-all duration-500 ${
-                    activeTab === tab.id
-                      ? `bg-gradient-to-r ${tab.color} opacity-100`
-                      : `bg-gradient-to-r ${tab.color} opacity-0 group-hover:opacity-100`
-                  }`}></div>
-                  
-                  {/* Shimmer Effect */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-                  
-                  {/* Floating Particles */}
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                    <div className="absolute top-1 left-2 w-1 h-1 bg-white rounded-full animate-ping" style={{ animationDelay: '0ms' }}></div>
-                    <div className="absolute top-2 right-3 w-1 h-1 bg-white rounded-full animate-ping" style={{ animationDelay: '200ms' }}></div>
-                    <div className="absolute bottom-2 left-4 w-1 h-1 bg-white rounded-full animate-ping" style={{ animationDelay: '400ms' }}></div>
-                  </div>
-                  
-                  {/* Glass Morphism Overlay */}
-                  <div className={`absolute inset-0 backdrop-blur-sm border border-white/20 rounded-2xl transition-all duration-300 ${
-                    activeTab === tab.id
-                      ? 'bg-white/10 shadow-inner'
-                      : 'bg-white/5 group-hover:bg-white/10'
-                  }`}></div>
-                  
-                  {/* Icon with Pulse Effect */}
-                  <div className={`relative z-10 p-2 rounded-lg transition-all duration-300 ${
-                    activeTab === tab.id
-                      ? 'bg-white/20 shadow-lg'
-                      : 'bg-white/10 group-hover:bg-white/20'
-                  }`}>
-                    <Icon className={`w-5 h-5 transition-all duration-300 ${
-                      activeTab === tab.id ? 'animate-pulse' : 'group-hover:scale-110'
-                    }`} />
-                  </div>
-                  
-                  {/* Text Content */}
-                  <span className="relative z-10 flex items-center space-x-2">
-                    <span>{tab.label}</span>
-                    {activeTab === tab.id && (
-                      <div className="w-2 h-2 bg-yellow-300 rounded-full animate-pulse"></div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1"
+              role="group"
+              aria-label="Filter records"
+            >
+              {(['active', 'unread', 'archived'] as const).map(mode => {
+                const on = filterMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setFilterMode(mode)}
+                    aria-pressed={on}
+                    className={`relative rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition-colors duration-200 ${
+                      on ? 'text-[#06140f]' : 'text-sage/70 hover:text-[#F5EFE2]'
+                    }`}
+                  >
+                    {on && (
+                      <motion.span
+                        layoutId="admin-filter-pill"
+                        className="absolute inset-0 rounded-full bg-citrus"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      />
                     )}
-                  </span>
-                  
-                  {/* Bottom Glow */}
-                  {activeTab === tab.id && (
-                    <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-3/4 h-1 bg-gradient-to-r from-transparent via-yellow-300 to-transparent rounded-full animate-pulse"></div>
-                  )}
-                  
-                  {/* Hover Glow */}
-                  <div className={`absolute -inset-1 bg-gradient-to-r ${tab.color} rounded-2xl opacity-0 group-hover:opacity-30 blur-sm transition-all duration-300 -z-10`}></div>
+                    <span className="relative z-10">{mode}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {hasAnyRecords && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => exportToCSV(exportRows, exportCsvName)}
+                  title="Export to CSV"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-[#F2EDDF] transition-colors hover:border-citrus/50 hover:text-citrus"
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="hidden md:inline">CSV</span>
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={() => exportToPDF(exportRows, exportPdfTitle)}
+                  title="Export to PDF"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-[#F2EDDF] transition-colors hover:border-citrus/50 hover:text-citrus"
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="hidden md:inline">PDF</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
-      </div>
 
-      {/* Content */}
-      <div className="container mx-auto px-4 py-8 relative z-10">
-        {loading ? (
-          <div className="flex items-center justify-center h-96">
-            <div className="relative">
-              <div className="animate-spin rounded-full h-12 w-12 border-4 border-transparent bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"></div>
-              <div className="animate-spin rounded-full h-12 w-12 border-4 border-transparent bg-gradient-to-r from-blue-500 to-purple-500 rounded-full absolute top-0 left-0 border-t-transparent animate-reverse-spin"></div>
+        <div className="p-2.5 sm:p-4">
+          {loading ? (
+            <LoadingRows />
+          ) : (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, x: 22 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -22 }}
+                transition={{ duration: 0.24, ease: EASE }}
+              >
+                {activeTab === 'contacts' &&
+                  (filteredContacts.length > 0 ? (
+                    <ContactsList items={filteredContacts} onSelect={c => setExpandedContactId(c.id)} />
+                  ) : (
+                    <ListEmpty icon={Mail} title={emptyCopy.title} hint={emptyCopy.hint} />
+                  ))}
+
+                {activeTab === 'appointments' &&
+                  (filteredAppointments.length > 0 ? (
+                    <AppointmentsList
+                      items={filteredAppointments}
+                      onSelect={a => setSelectedAppointmentDetail(a)}
+                    />
+                  ) : (
+                    <ListEmpty icon={Calendar} title={emptyCopy.title} hint={emptyCopy.hint} />
+                  ))}
+
+                {activeTab === 'refills' &&
+                  (filteredRefills.length > 0 ? (
+                    <RefillsList items={filteredRefills} onSelect={r => setSelectedRefillDetail(r)} />
+                  ) : (
+                    <ListEmpty icon={Pill} title={emptyCopy.title} hint={emptyCopy.hint} />
+                  ))}
+
+                {activeTab === 'subscribers' &&
+                  (filteredSubscribers.length > 0 ? (
+                    <SubscribersList
+                      items={filteredSubscribers}
+                      onSelect={s => setSelectedSubscriber(s)}
+                    />
+                  ) : (
+                    <ListEmpty icon={Newspaper} title={emptyCopy.title} hint={emptyCopy.hint} />
+                  ))}
+
+                {activeTab === 'messages' &&
+                  (filteredSessions.length > 0 ? (
+                    <MessagesList
+                      items={filteredSessions}
+                      onSelect={s => setExpandedSessionId(s.sessionId)}
+                    />
+                  ) : (
+                    <ListEmpty
+                      icon={MessageSquare}
+                      title={
+                        filterMode === 'active' && messages.length > 0
+                          ? 'No active conversations'
+                          : emptyCopy.title
+                      }
+                      hint={
+                        filterMode === 'active' && messages.length > 0
+                          ? 'All chat sessions are archived. Switch to Archived to review them.'
+                          : emptyCopy.hint
+                      }
+                    />
+                  ))}
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </div>
+      </section>
+
+      <RecordDrawer
+        open={expandedContactId !== null}
+        onClose={() => setExpandedContactId(null)}
+        eyebrow="Contact submission"
+        title={drawerContact?.full_name || ''}
+        subtitle={drawerContact ? `${drawerContact.email} · ${formatDay(drawerContact.created_at)}` : undefined}
+        initials={initials(drawerContact?.full_name)}
+        accent="#DFA045"
+        footer={
+          drawerContact && (
+            <RecordActionBar
+              canMarkAsRead={canMarkAsRead()}
+              canArchive={canArchive()}
+              canUpdateStatus={canUpdateStatus()}
+              canDelete={canDelete()}
+              isRead={!!drawerContact.is_read}
+              isArchived={!!drawerContact.is_archived}
+              status={drawerContact.status || 'new'}
+              statusOptions={CONTACT_STATUS_OPTIONS}
+              onToggleRead={() => toggleReadStatus('contact_submissions', drawerContact.id, drawerContact.is_read)}
+              onToggleArchive={() => toggleArchiveStatus('contact_submissions', drawerContact.id, drawerContact.is_archived)}
+              onUpdateStatus={s => updateStatus('contact_submissions', drawerContact.id, s)}
+              onDelete={() => handleDeleteContact(drawerContact.id)}
+            />
+          )
+        }
+      >
+        {drawerContact && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill status={drawerContact.status || 'new'} />
+              <ReadState isRead={drawerContact.is_read} isArchived={drawerContact.is_archived} />
+            </div>
+            <DrawerSection title="Contact details" icon={User}>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <DrawerField label="Email">
+                  <a href={`mailto:${drawerContact.email}`} className="text-citrus hover:underline">
+                    {drawerContact.email}
+                  </a>
+                </DrawerField>
+                <DrawerField label="Phone">{drawerContact.phone}</DrawerField>
+                <DrawerField label="Subject">{drawerContact.subject}</DrawerField>
+                <DrawerField label="Received">
+                  {formatDay(drawerContact.created_at)} · {formatClock(drawerContact.created_at)}
+                </DrawerField>
+              </dl>
+            </DrawerSection>
+            <DrawerSection title="Message" icon={MessageSquare}>
+              <DrawerMessage text={drawerContact.message} />
+            </DrawerSection>
+          </div>
+        )}
+      </RecordDrawer>
+
+      <RecordDrawer
+        open={!!selectedSubscriber}
+        onClose={() => setSelectedSubscriber(null)}
+        eyebrow="Newsletter subscriber"
+        title={drawerSubscriber?.full_name || drawerSubscriber?.email || ''}
+        subtitle={drawerSubscriber ? `Subscribed ${formatDay(drawerSubscriber.created_at)}` : undefined}
+        initials={initials(drawerSubscriber?.full_name || drawerSubscriber?.email, '@')}
+        accent="#F0A58B"
+        footer={
+          drawerSubscriber && (
+            <RecordActionBar
+              canMarkAsRead={canMarkAsRead()}
+              canArchive={canArchive()}
+              canUpdateStatus={false}
+              canDelete={canDelete()}
+              isRead={!!drawerSubscriber.is_read}
+              isArchived={!!drawerSubscriber.is_archived}
+              onToggleRead={() =>
+                toggleReadStatus('newsletter_subscribers', drawerSubscriber.id, drawerSubscriber.is_read)
+              }
+              onToggleArchive={() =>
+                toggleArchiveStatus('newsletter_subscribers', drawerSubscriber.id, drawerSubscriber.is_archived)
+              }
+              onDelete={() => handleDeleteSubscriber(drawerSubscriber.id)}
+            />
+          )
+        }
+      >
+        {drawerSubscriber && (
+          <div className="space-y-6">
+            <ReadState isRead={drawerSubscriber.is_read} isArchived={drawerSubscriber.is_archived} />
+            <DrawerSection title="Subscriber details" icon={Mail}>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <DrawerField label="Email">
+                  <a href={`mailto:${drawerSubscriber.email}`} className="text-citrus hover:underline">
+                    {drawerSubscriber.email}
+                  </a>
+                </DrawerField>
+                <DrawerField label="Full name">{drawerSubscriber.full_name}</DrawerField>
+                <DrawerField label="Subscribed on">
+                  {formatDay(drawerSubscriber.created_at)} · {formatClock(drawerSubscriber.created_at)}
+                </DrawerField>
+              </dl>
+            </DrawerSection>
+          </div>
+        )}
+      </RecordDrawer>
+
+      <RecordDrawer
+        open={!!selectedAppointmentDetail}
+        onClose={() => setSelectedAppointmentDetail(null)}
+        eyebrow="Appointment request"
+        title={drawerAppointment?.full_name || ''}
+        subtitle={
+          drawerAppointment
+            ? `${drawerAppointment.email} · ${formatDay(drawerAppointment.created_at)}`
+            : undefined
+        }
+        initials={initials(drawerAppointment?.full_name)}
+        accent="#8FD3B6"
+        footer={
+          drawerAppointment && (
+            <RecordActionBar
+              canMarkAsRead={canMarkAsRead()}
+              canArchive={canArchive()}
+              canUpdateStatus={canUpdateStatus()}
+              canDelete={canDelete()}
+              isRead={!!drawerAppointment.is_read}
+              isArchived={!!drawerAppointment.is_archived}
+              status={drawerAppointment.status || 'pending'}
+              statusOptions={BOOKING_STATUS_OPTIONS}
+              onToggleRead={() =>
+                toggleReadStatus('appointments', drawerAppointment.id, drawerAppointment.is_read)
+              }
+              onToggleArchive={() =>
+                toggleArchiveStatus('appointments', drawerAppointment.id, drawerAppointment.is_archived)
+              }
+              onUpdateStatus={s => updateStatus('appointments', drawerAppointment.id, s)}
+              onDelete={() => handleDeleteAppointment(drawerAppointment.id)}
+            />
+          )
+        }
+      >
+        {drawerAppointment && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill status={drawerAppointment.status || 'pending'} />
+              <ReadState isRead={drawerAppointment.is_read} isArchived={drawerAppointment.is_archived} />
+            </div>
+            <DrawerSection title="Booking details" icon={Calendar}>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <DrawerField label="Service">{drawerAppointment.service_type}</DrawerField>
+                <DrawerField label="Preferred date">{drawerAppointment.preferred_date}</DrawerField>
+                <DrawerField label="Preferred time">{drawerAppointment.preferred_time}</DrawerField>
+                <DrawerField label="Requested on">
+                  {formatDay(drawerAppointment.created_at)} · {formatClock(drawerAppointment.created_at)}
+                </DrawerField>
+              </dl>
+            </DrawerSection>
+            <DrawerSection title="Patient details" icon={User}>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <DrawerField label="Email">
+                  <a href={`mailto:${drawerAppointment.email}`} className="text-citrus hover:underline">
+                    {drawerAppointment.email}
+                  </a>
+                </DrawerField>
+                <DrawerField label="Phone">{drawerAppointment.phone}</DrawerField>
+              </dl>
+            </DrawerSection>
+            <DrawerSection title="Notes from the patient" icon={MessageSquare}>
+              <DrawerMessage text={drawerAppointment.message} />
+            </DrawerSection>
+          </div>
+        )}
+      </RecordDrawer>
+
+      <RecordDrawer
+        open={!!selectedRefillDetail}
+        onClose={() => setSelectedRefillDetail(null)}
+        eyebrow="Prescription refill"
+        title={drawerRefill?.full_name || ''}
+        subtitle={
+          drawerRefill
+            ? `${drawerRefill.medication_name || 'Medication refill'} · ${formatDay(drawerRefill.created_at)}`
+            : undefined
+        }
+        initials={initials(drawerRefill?.full_name)}
+        accent="#A5B4FC"
+        footer={
+          drawerRefill && (
+            <RecordActionBar
+              canMarkAsRead={canMarkAsRead()}
+              canArchive={canArchive()}
+              canUpdateStatus={canUpdateStatus()}
+              canDelete={canDelete()}
+              isRead={!!drawerRefill.is_read}
+              isArchived={!!drawerRefill.is_archived}
+              status={drawerRefill.status || 'pending'}
+              statusOptions={BOOKING_STATUS_OPTIONS}
+              onToggleRead={() =>
+                toggleReadStatus('prescription_refills', drawerRefill.id, drawerRefill.is_read)
+              }
+              onToggleArchive={() =>
+                toggleArchiveStatus('prescription_refills', drawerRefill.id, drawerRefill.is_archived)
+              }
+              onUpdateStatus={s => updateStatus('prescription_refills', drawerRefill.id, s)}
+              onDelete={() => handleDeleteRefill(drawerRefill.id)}
+            />
+          )
+        }
+      >
+        {drawerRefill && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill status={drawerRefill.status || 'pending'} />
+              <ReadState isRead={drawerRefill.is_read} isArchived={drawerRefill.is_archived} />
+            </div>
+            <DrawerSection title="Prescription" icon={Pill}>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <DrawerField label="Medication">{drawerRefill.medication_name}</DrawerField>
+                <DrawerField label="Prescription number">{drawerRefill.prescription_number}</DrawerField>
+                <DrawerField label="Prescribing doctor">{drawerRefill.prescribing_doctor}</DrawerField>
+                <DrawerField label="Requested on">
+                  {formatDay(drawerRefill.created_at)} · {formatClock(drawerRefill.created_at)}
+                </DrawerField>
+              </dl>
+            </DrawerSection>
+            <DrawerSection title="Patient details" icon={User}>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <DrawerField label="Email">
+                  <a href={`mailto:${drawerRefill.email}`} className="text-citrus hover:underline">
+                    {drawerRefill.email}
+                  </a>
+                </DrawerField>
+                <DrawerField label="Phone">{drawerRefill.phone}</DrawerField>
+              </dl>
+            </DrawerSection>
+            <DrawerSection title="Additional notes" icon={Stethoscope}>
+              <DrawerMessage text={drawerRefill.additional_notes} />
+            </DrawerSection>
+          </div>
+        )}
+      </RecordDrawer>
+
+      <RecordDrawer
+        open={expandedSessionId !== null}
+        onClose={() => setExpandedSessionId(null)}
+        eyebrow="Chat conversation"
+        title={drawerSession?.userName || 'Conversation'}
+        subtitle={
+          drawerSession
+            ? `${drawerSession.userEmail || 'No email on file'} · ${drawerSession.messageCount} messages`
+            : undefined
+        }
+        initials={initials(drawerSession?.userName)}
+        accent="#7DD3FC"
+        footer={
+          drawerSession && (
+            <RecordActionBar
+              canMarkAsRead={canMarkAsRead()}
+              canArchive={canArchive()}
+              canUpdateStatus={false}
+              canDelete={canDelete()}
+              isRead={!drawerSession.hasUnread}
+              isArchived={drawerSession.isArchived}
+              onToggleRead={() =>
+                markChatSessionAsRead(
+                  drawerSession.sessionId,
+                  drawerSession.messages,
+                  !drawerSession.hasUnread
+                )
+              }
+              onToggleArchive={() =>
+                archiveChatSession(
+                  drawerSession.sessionId,
+                  drawerSession.messages,
+                  drawerSession.isArchived
+                )
+              }
+              onDelete={() => handleDeleteSession(drawerSession.sessionId, drawerSession.messages)}
+            />
+          )
+        }
+      >
+        {drawerSession && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              {drawerSession.hasUnread && !drawerSession.isArchived && (
+                <span className="rounded-full bg-citrus px-2.5 py-1 text-[11px] font-bold text-[#06140f]">
+                  Unread
+                </span>
+              )}
+              {drawerSession.isArchived && (
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-sage">
+                  Archived
+                </span>
+              )}
+              <span className="text-[11px] text-sage/60">
+                Started {formatDay(drawerSession.messages[0]?.created_at)}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {drawerSession.messages.map((msg, i) => {
+                const fromVisitor = msg.sender === 'user';
+                return (
+                  <motion.div
+                    key={msg.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: Math.min(i * 0.03, 0.3), ease: EASE }}
+                    className={`flex ${fromVisitor ? 'justify-start' : 'justify-end'}`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                        fromVisitor
+                          ? 'rounded-tl-md border border-white/10 bg-white/[0.05] text-[#F2EDDF]'
+                          : 'rounded-tr-md bg-citrus/15 text-[#F5EFE2] ring-1 ring-inset ring-citrus/25'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap break-words">{msg.message}</p>
+                      <p className="mt-1 text-[10px] text-sage/60">
+                        {fromVisitor ? 'Visitor' : 'Assistant'} · {formatClock(msg.created_at)}
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
-        ) : (
-          <>
-            {/* Filter Buttons */}
-            <div className="flex gap-3 mb-6 flex-wrap">
-              <button
-                onClick={() => setShowUnreadOnly(!showUnreadOnly)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-semibold transition-all duration-300 backdrop-blur-sm border border-white/20 dark:border-gray-700/50 ${
-                  showUnreadOnly
-                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg'
-                    : 'bg-white/20 dark:bg-gray-800/20 text-gray-700 dark:text-gray-300 hover:bg-white/30 dark:hover:bg-gray-700/30'
-                }`}
-              >
-                <Mail className="w-4 h-4" />
-                <span>Unread Only</span>
-              </button>
-              <button
-                onClick={() => setShowArchived(!showArchived)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-semibold transition-all duration-300 backdrop-blur-sm border border-white/20 dark:border-gray-700/50 ${
-                  showArchived
-                    ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-white shadow-lg'
-                    : 'bg-white/20 dark:bg-gray-800/20 text-gray-700 dark:text-gray-300 hover:bg-white/30 dark:hover:bg-gray-700/30'
-                }`}
-              >
-                <Archive className="w-4 h-4" />
-                <span>{showArchived ? 'Hide Archived' : 'Show Archived'}</span>
-              </button>
-              {(showUnreadOnly || showArchived) && (
-                <button
-                  onClick={() => {
-                    setShowUnreadOnly(false);
-                    setShowArchived(false);
-                  }}
-                  className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold hover:from-red-600 hover:to-red-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                >
-                  <span>Clear Filters</span>
-                </button>
-              )}
-            </div>
-
-            {/* Export Buttons */}
-            <div className="flex gap-4 mb-6">
-              {activeTab === 'contacts' && contacts.length > 0 && (
-                <>
-                  <button
-                    onClick={() => exportToCSV(getFilteredData(contacts), 'contact_submissions')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export CSV</span>
-                  </button>
-                  <button
-                    onClick={() => exportToPDF(getFilteredData(contacts), 'Contact Submissions')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export PDF</span>
-                  </button>
-                </>
-              )}
-              {activeTab === 'appointments' && appointments.length > 0 && (
-                <>
-                  <button
-                    onClick={() => exportToCSV(getFilteredData(appointments), 'appointments')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export CSV</span>
-                  </button>
-                  <button
-                    onClick={() => exportToPDF(getFilteredData(appointments), 'Appointments')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export PDF</span>
-                  </button>
-                </>
-              )}
-              {activeTab === 'refills' && refills.length > 0 && (
-                <>
-                  <button
-                    onClick={() => exportToCSV(getFilteredData(refills), 'prescription_refills')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export CSV</span>
-                  </button>
-                  <button
-                    onClick={() => exportToPDF(getFilteredData(refills), 'Prescription Refills')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export PDF</span>
-                  </button>
-                </>
-              )}
-              {activeTab === 'subscribers' && subscribers.length > 0 && (
-                <>
-                  <button
-                    onClick={() => exportToCSV(getFilteredData(subscribers), 'newsletter_subscribers')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export CSV</span>
-                  </button>
-                  <button
-                    onClick={() => exportToPDF(getFilteredData(subscribers), 'Newsletter Subscribers')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export PDF</span>
-                  </button>
-                </>
-              )}
-              {activeTab === 'messages' && messages.length > 0 && (
-                <>
-                  <button
-                    onClick={() => exportToCSV(getFilteredData(messages), 'chat_messages')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export CSV</span>
-                  </button>
-                  <button
-                    onClick={() => exportToPDF(getFilteredData(messages), 'Chat Messages')}
-                    className="flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-300 shadow-lg backdrop-blur-sm"
-                  >
-                    <Download className="w-5 h-5" />
-                    <span>Export PDF</span>
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Contact Submissions Table */}
-            {activeTab === 'contacts' && (
-              <div className="relative backdrop-blur-xl bg-white/20 dark:bg-gray-800/20 rounded-2xl shadow-2xl overflow-hidden border border-white/20 dark:border-gray-700/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent dark:from-gray-800/10 pointer-events-none"></div>
-                {contacts.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-                    <Mail className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>No contact submissions yet</p>
-                  </div>
-                ) : (
-                  <div className="w-full overflow-x-auto relative z-10" style={{ WebkitOverflowScrolling: 'touch', maxHeight: '70vh', overflowY: 'auto' }}>
-                    <table className="table-auto" style={{ minWidth: '1400px', width: 'max-content' }}>
-                      <thead className="bg-gradient-to-r from-teal-500 to-blue-600 sticky top-0 z-40">
-                        <tr>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-32">Name</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-48">Email</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-32">Phone</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-40">Subject</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-64">Message</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-24">Status</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-24">Date</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-40">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                        {getFilteredData(contacts).map((contact, index) => (
-                          <tr key={contact.id} className={`hover:bg-opacity-75 transition-colors ${
-                            !contact.is_read ? 'bg-blue-200 dark:bg-blue-800 border-l-4 border-l-blue-600 font-semibold' : ''
-                          } ${
-                            contact.is_read && index % 2 === 0 
-                              ? 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700' 
-                              : contact.is_read && index % 2 !== 0
-                              ? 'bg-teal-50 dark:bg-teal-900/20 hover:bg-teal-100 dark:hover:bg-teal-900/30'
-                              : ''
-                          }`}>
-                            <td className="px-6 py-4 text-sm text-gray-900 dark:text-white font-medium whitespace-nowrap">{contact.full_name}</td>
-                            <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 break-words">{contact.email}</td>
-                            <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{contact.phone}</td>
-                            <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 break-words max-w-xs">{contact.subject}</td>
-                            <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
-                              <div className="max-w-xs">
-                                <button
-                                  onClick={() => setExpandedContactId(expandedContactId === contact.id ? null : contact.id)}
-                                  className="text-left hover:text-teal-600 dark:hover:text-teal-400 transition-colors w-full p-2 rounded hover:bg-gray-50 dark:hover:bg-gray-700"
-                                  title="Click to expand/collapse message"
-                                >
-                                  <div className={`${expandedContactId === contact.id ? 'whitespace-normal break-words' : 'truncate'}`}>
-                                    {expandedContactId === contact.id ? contact.message : contact.message.substring(0, 50) + (contact.message.length > 50 ? '...' : '')}
-                                  </div>
-                                  {contact.message.length > 50 && (
-                                    <span className="ml-2 text-xs text-gray-400">
-                                      {expandedContactId === contact.id ? '▼' : '▶'}
-                                    </span>
-                                  )}
-                                </button>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 text-sm whitespace-nowrap">
-                              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadgeColor(contact.status)}`}>
-                                {contact.status || 'new'}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{new Date(contact.created_at).toLocaleDateString()}</td>
-                            <td className="px-6 py-4 text-sm whitespace-nowrap">
-                              <div className="flex items-center space-x-2">
-                                {canMarkAsRead() ? (
-                                  <button
-                                    onClick={() => toggleReadStatus('contact_submissions', contact.id, contact.is_read)}
-                                    className={`p-2 rounded-lg transition-colors ${
-                                      contact.is_read
-                                        ? 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
-                                        : 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 hover:bg-blue-200'
-                                    }`}
-                                    title={contact.is_read ? 'Mark as unread' : 'Mark as read'}
-                                  >
-                                    <Mail className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed" title="View-only access">
-                                    <Mail className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canArchive() ? (
-                                  <button
-                                    onClick={() => toggleArchiveStatus('contact_submissions', contact.id, contact.is_archived)}
-                                    className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900 text-yellow-600 dark:text-yellow-300 hover:bg-yellow-200 transition-colors"
-                                    title={contact.is_archived ? 'Unarchive' : 'Archive'}
-                                  >
-                                    <Archive className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed" title="View-only access">
-                                    <Archive className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canUpdateStatus() ? (
-                                  <select
-                                    value={contact.status || 'new'}
-                                    onChange={(e) => updateStatus('contact_submissions', contact.id, e.target.value)}
-                                    className="px-2 py-1 rounded-lg text-xs font-medium border border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                  >
-                                    <option value="new">New</option>
-                                    <option value="pending">Pending</option>
-                                    <option value="in-progress">In Progress</option>
-                                    <option value="completed">Completed</option>
-                                    <option value="cancelled">Cancelled</option>
-                                  </select>
-                                ) : (
-                                  <span className="px-2 py-1 rounded-lg text-xs font-medium bg-gray-200 dark:bg-gray-600 text-gray-500 cursor-not-allowed">
-                                    {contact.status || 'new'}
-                                  </span>
-                                )}
-                                {canDelete() ? (
-                                  <button
-                                    onClick={() => deleteRecord('contact_submissions', contact.id)}
-                                    className="p-2 rounded-lg bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300 hover:bg-red-200 transition-colors"
-                                  >
-                                    <Trash2 className="w-4 h-5" />
-                                  </button>
-                                ) : (
-                                  <span className="text-gray-400 dark:text-gray-600">—</span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Newsletter Subscribers Table */}
-            {activeTab === 'subscribers' && (
-              <div className="relative backdrop-blur-xl bg-white/20 dark:bg-gray-800/20 rounded-2xl shadow-2xl overflow-hidden border border-white/20 dark:border-gray-700/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent dark:from-gray-800/10 pointer-events-none"></div>
-                {subscribers.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-                    <Mail className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>No newsletter subscribers yet</p>
-                  </div>
-                ) : (
-                  <div className="w-full overflow-x-auto relative z-10" style={{ WebkitOverflowScrolling: 'touch', maxHeight: '70vh', overflowY: 'auto' }}>
-                    <table className="table-auto" style={{ minWidth: '600px', width: 'max-content' }}>
-                      <thead className="bg-gradient-to-r from-teal-500 to-blue-600 sticky top-0 z-40">
-                        <tr>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-48">Email</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-32">Subscribed Date</th>
-                          <th className="px-6 py-3 text-left text-sm font-semibold text-white whitespace-nowrap min-w-40">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                        {getFilteredData(subscribers).map((subscriber, index) => (
-                          <tr key={subscriber.id} className={`hover:bg-opacity-75 transition-colors ${
-                            !subscriber.is_read ? 'bg-blue-200 dark:bg-blue-800 border-l-4 border-l-blue-600 font-semibold' : ''
-                          } ${
-                            subscriber.is_read && index % 2 === 0 
-                              ? 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700' 
-                              : subscriber.is_read && index % 2 !== 0
-                              ? 'bg-teal-50 dark:bg-teal-900/20 hover:bg-teal-100 dark:hover:bg-teal-900/30'
-                              : ''
-                          }`}>
-                            <td className="px-6 py-4 text-sm text-gray-900 dark:text-white font-medium break-words">{subscriber.email}</td>
-                            <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{new Date(subscriber.created_at).toLocaleDateString()}</td>
-                            <td className="px-6 py-4 text-sm whitespace-nowrap">
-                              <div className="flex items-center space-x-2">
-                                {canMarkAsRead() ? (
-                                  <button
-                                    onClick={() => toggleReadStatus('newsletter_subscribers', subscriber.id, subscriber.is_read)}
-                                    className={`p-2 rounded-lg transition-colors ${
-                                      subscriber.is_read
-                                        ? 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
-                                        : 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 hover:bg-blue-200'
-                                    }`}
-                                    title={subscriber.is_read ? 'Mark as unread' : 'Mark as read'}
-                                  >
-                                    <Mail className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed" title="View-only access">
-                                    <Mail className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canArchive() ? (
-                                  <button
-                                    onClick={() => toggleArchiveStatus('newsletter_subscribers', subscriber.id, subscriber.is_archived)}
-                                    className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900 text-yellow-600 dark:text-yellow-300 hover:bg-yellow-200 transition-colors"
-                                    title={subscriber.is_archived ? 'Unarchive' : 'Archive'}
-                                  >
-                                    <Archive className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed" title="View-only access">
-                                    <Archive className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canDelete() ? (
-                                  <button
-                                    onClick={() => deleteRecord('newsletter_subscribers', subscriber.id)}
-                                    className="p-2 rounded-lg bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300 hover:bg-red-200 transition-colors"
-                                  >
-                                    <Trash2 className="w-4 h-5" />
-                                  </button>
-                                ) : (
-                                  <span className="text-gray-400 dark:text-gray-600">—</span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Chat Messages - Grouped by Session */}
-            {activeTab === 'messages' && (
-              <div className="relative backdrop-blur-xl bg-white/20 dark:bg-gray-800/20 rounded-2xl shadow-2xl overflow-hidden border border-white/20 dark:border-gray-700/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent dark:from-gray-800/10 pointer-events-none"></div>
-                {messages.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-                    <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>No chat messages yet</p>
-                  </div>
-                ) : (
-                  <div className="w-full relative z-10" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    <div className="space-y-3 p-6">
-                      {groupMessagesBySession(getFilteredData(messages)).map((session) => (
-                        <div key={session.sessionId} className={`rounded-lg border transition-all ${
-                          session.hasUnread 
-                            ? 'bg-blue-200 dark:bg-blue-800 border-blue-500 dark:border-blue-600 shadow-md' 
-                            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-                        }`}>
-                          {/* Session Summary Row */}
-                          <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-opacity-75 transition-colors"
-                            onClick={() => setExpandedSessionId(expandedSessionId === session.sessionId ? null : session.sessionId)}>
-                            <div className="flex-1">
-                              <div className="flex items-center space-x-3">
-                                <div className="flex-shrink-0">
-                                  <div className="flex items-center justify-center h-10 w-10 rounded-full bg-teal-600 text-white font-semibold text-sm">
-                                    {session.userName.charAt(0).toUpperCase()}
-                                  </div>
-                                </div>
-                                <div>
-                                  <p className="font-semibold text-gray-900 dark:text-white">{session.userName}</p>
-                                  <p className="text-sm text-gray-600 dark:text-gray-400">{session.userEmail}</p>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center space-x-4">
-                              <div className="text-right">
-                                <p className="text-sm font-medium text-gray-900 dark:text-white">{session.messageCount} messages</p>
-                                <p className="text-xs text-gray-600 dark:text-gray-400">{new Date(session.lastMessageTime).toLocaleDateString()}</p>
-                              </div>
-                              {session.hasUnread && (
-                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-500 text-white">
-                                  New
-                                </span>
-                              )}
-                              <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${expandedSessionId === session.sessionId ? 'rotate-180' : ''}`} />
-                            </div>
-                          </div>
-
-                          {/* Expanded Session Details */}
-                          {expandedSessionId === session.sessionId && (
-                            <div className="border-t border-gray-200 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-900/50 space-y-4">
-                              {/* Chat Thread */}
-                              <div className="space-y-3 max-h-96 overflow-y-auto">
-                                {session.messages.map((msg, idx) => (
-                                  <div key={idx} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                                    <div className={`max-w-[70%] rounded-lg px-3 py-2 text-sm ${
-                                      msg.sender === 'user'
-                                        ? 'bg-teal-600 text-white rounded-br-none'
-                                        : 'bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-600 rounded-bl-none'
-                                    }`}>
-                                      <p className="break-words">{msg.message}</p>
-                                      <p className={`text-xs mt-1 ${msg.sender === 'user' ? 'text-teal-100' : 'text-gray-500 dark:text-gray-400'}`}>
-                                        {new Date(msg.created_at).toLocaleTimeString()}
-                                      </p>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-
-                              {/* Actions */}
-                              <div className="flex items-center space-x-2 pt-4 border-t border-gray-200 dark:border-gray-700">
-                                {canMarkAsRead() ? (
-                                  <button
-                                    onClick={() => {
-                                      markChatSessionAsRead(session.sessionId, session.messages, session.hasUnread ? false : true);
-                                    }}
-                                    className={`p-2 rounded-lg transition-colors ${
-                                      !session.hasUnread
-                                        ? 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
-                                        : 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 hover:bg-blue-200'
-                                    }`}
-                                    title={session.hasUnread ? 'Mark session as read' : 'Mark session as unread'}
-                                  >
-                                    <Mail className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed">
-                                    <Mail className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canArchive() ? (
-                                  <button
-                                    onClick={() => {
-                                      archiveChatSession(session.sessionId, session.messages, session.isArchived);
-                                    }}
-                                    className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900 text-yellow-600 dark:text-yellow-300 hover:bg-yellow-200 transition-colors"
-                                    title={session.isArchived ? 'Unarchive session' : 'Archive session'}
-                                  >
-                                    <Archive className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed">
-                                    <Archive className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canDelete() ? (
-                                  <button
-                                    onClick={() => {
-                                      deleteChatSession(session.sessionId, session.messages);
-                                    }}
-                                    className="p-2 rounded-lg bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300 hover:bg-red-200 transition-colors ml-auto"
-                                  >
-                                    <Trash2 className="w-4 h-5" />
-                                  </button>
-                                ) : (
-                                  <span className="text-gray-400 dark:text-gray-600 ml-auto">—</span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Appointments Table - Compact View */}
-            {activeTab === 'appointments' && (
-              <div className="relative backdrop-blur-xl bg-white/20 dark:bg-gray-800/20 rounded-2xl shadow-2xl overflow-hidden border border-white/20 dark:border-gray-700/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent dark:from-gray-800/10 pointer-events-none"></div>
-                {appointments.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-                    <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>No appointments yet</p>
-                  </div>
-                ) : (
-                  <div className="w-full relative z-10" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    <div className="space-y-3 p-6">
-                      {getFilteredData(appointments).map((appointment) => (
-                        <div key={appointment.id} className={`rounded-lg border transition-all ${
-                          !appointment.is_read 
-                            ? 'bg-blue-200 dark:bg-blue-800 border-blue-500 dark:border-blue-600 shadow-md' 
-                            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-                        }`}>
-                          {/* Compact Row */}
-                          <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-opacity-75 transition-colors"
-                            onClick={() => setSelectedAppointmentDetail(selectedAppointmentDetail?.id === appointment.id ? null : appointment)}>
-                            <div className="flex-1">
-                              <div className="flex items-center space-x-3">
-                                <div>
-                                  <p className="font-semibold text-gray-900 dark:text-white">{appointment.full_name}</p>
-                                  <p className="text-sm text-gray-600 dark:text-gray-400">{appointment.email}</p>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center space-x-4">
-                              <div className="text-right">
-                                <p className="text-sm font-medium text-gray-900 dark:text-white">{new Date(appointment.preferred_date).toLocaleDateString()}</p>
-                                <p className="text-xs text-gray-600 dark:text-gray-400">{appointment.preferred_time}</p>
-                              </div>
-                              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadgeColor(appointment.status)}`}>
-                                {appointment.status || 'pending'}
-                              </span>
-                              <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${selectedAppointmentDetail?.id === appointment.id ? 'rotate-180' : ''}`} />
-                            </div>
-                          </div>
-
-                          {/* Expanded Details */}
-                          {selectedAppointmentDetail?.id === appointment.id && (
-                            <div className="border-t border-gray-200 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-900/50 space-y-4">
-                              <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                  <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Service Type</p>
-                                  <p className="text-sm text-gray-900 dark:text-white mt-1">{appointment.service_type}</p>
-                                </div>
-                                <div>
-                                  <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Phone</p>
-                                  <p className="text-sm text-gray-900 dark:text-white mt-1">{appointment.phone}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Message</p>
-                                <p className="text-sm text-gray-900 dark:text-white mt-1">{appointment.message}</p>
-                              </div>
-                              <div className="flex items-center space-x-2 pt-4 border-t border-gray-200 dark:border-gray-700">
-                                {canMarkAsRead() ? (
-                                  <button
-                                    onClick={() => toggleReadStatus('appointments', appointment.id, appointment.is_read)}
-                                    className={`p-2 rounded-lg transition-colors ${
-                                      appointment.is_read
-                                        ? 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
-                                        : 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 hover:bg-blue-200'
-                                    }`}
-                                    title={appointment.is_read ? 'Mark as unread' : 'Mark as read'}
-                                  >
-                                    <Mail className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed">
-                                    <Mail className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canArchive() ? (
-                                  <button
-                                    onClick={() => toggleArchiveStatus('appointments', appointment.id, appointment.is_archived)}
-                                    className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900 text-yellow-600 dark:text-yellow-300 hover:bg-yellow-200 transition-colors"
-                                    title={appointment.is_archived ? 'Unarchive' : 'Archive'}
-                                  >
-                                    <Archive className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed">
-                                    <Archive className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canUpdateStatus() ? (
-                                  <select
-                                    value={appointment.status || 'pending'}
-                                    onChange={(e) => updateStatus('appointments', appointment.id, e.target.value)}
-                                    className="px-2 py-1 rounded-lg text-xs font-medium border border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                  >
-                                    <option value="pending">Pending</option>
-                                    <option value="in-progress">In Progress</option>
-                                    <option value="completed">Completed</option>
-                                    <option value="cancelled">Cancelled</option>
-                                  </select>
-                                ) : (
-                                  <span className="px-2 py-1 rounded-lg text-xs font-medium bg-gray-200 dark:bg-gray-600 text-gray-500">
-                                    {appointment.status || 'pending'}
-                                  </span>
-                                )}
-                                {canDelete() ? (
-                                  <button
-                                    onClick={() => deleteRecord('appointments', appointment.id)}
-                                    className="p-2 rounded-lg bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300 hover:bg-red-200 transition-colors ml-auto"
-                                  >
-                                    <Trash2 className="w-4 h-5" />
-                                  </button>
-                                ) : (
-                                  <span className="text-gray-400 dark:text-gray-600 ml-auto">—</span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Prescription Refills Table - Compact View */}
-            {activeTab === 'refills' && (
-              <div className="relative backdrop-blur-xl bg-white/20 dark:bg-gray-800/20 rounded-2xl shadow-2xl overflow-hidden border border-white/20 dark:border-gray-700/50">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent dark:from-gray-800/10 pointer-events-none"></div>
-                {refills.length === 0 ? (
-                  <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-                    <Pill className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>No prescription refills yet</p>
-                  </div>
-                ) : (
-                  <div className="w-full relative z-10" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                    <div className="space-y-3 p-6">
-                      {getFilteredData(refills).map((refill) => (
-                        <div key={refill.id} className={`rounded-lg border transition-all ${
-                          !refill.is_read 
-                            ? 'bg-blue-200 dark:bg-blue-800 border-blue-500 dark:border-blue-600 shadow-md' 
-                            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-                        }`}>
-                          {/* Compact Row */}
-                          <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-opacity-75 transition-colors"
-                            onClick={() => setSelectedRefillDetail(selectedRefillDetail?.id === refill.id ? null : refill)}>
-                            <div className="flex-1">
-                              <div className="flex items-center space-x-3">
-                                <div>
-                                  <p className="font-semibold text-gray-900 dark:text-white">{refill.full_name}</p>
-                                  <p className="text-sm text-gray-600 dark:text-gray-400">{refill.email}</p>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center space-x-4">
-                              <div className="text-right">
-                                <p className="text-sm font-medium text-gray-900 dark:text-white">{refill.medication_name}</p>
-                                <p className="text-xs text-gray-600 dark:text-gray-400">{new Date(refill.created_at).toLocaleDateString()}</p>
-                              </div>
-                              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadgeColor(refill.status)}`}>
-                                {refill.status || 'pending'}
-                              </span>
-                              <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${selectedRefillDetail?.id === refill.id ? 'rotate-180' : ''}`} />
-                            </div>
-                          </div>
-
-                          {/* Expanded Details */}
-                          {selectedRefillDetail?.id === refill.id && (
-                            <div className="border-t border-gray-200 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-900/50 space-y-4">
-                              <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                  <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Prescription #</p>
-                                  <p className="text-sm text-gray-900 dark:text-white mt-1">{refill.prescription_number || '-'}</p>
-                                </div>
-                                <div>
-                                  <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Phone</p>
-                                  <p className="text-sm text-gray-900 dark:text-white mt-1">{refill.phone}</p>
-                                </div>
-                                <div>
-                                  <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Prescribing Doctor</p>
-                                  <p className="text-sm text-gray-900 dark:text-white mt-1">{refill.prescribing_doctor || '-'}</p>
-                                </div>
-                                <div>
-                                  <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Medication</p>
-                                  <p className="text-sm text-gray-900 dark:text-white mt-1">{refill.medication_name}</p>
-                                </div>
-                              </div>
-                              <div>
-                                <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Additional Notes</p>
-                                <p className="text-sm text-gray-900 dark:text-white mt-1">{refill.additional_notes}</p>
-                              </div>
-                              <div className="flex items-center space-x-2 pt-4 border-t border-gray-200 dark:border-gray-700">
-                                {canMarkAsRead() ? (
-                                  <button
-                                    onClick={() => toggleReadStatus('prescription_refills', refill.id, refill.is_read)}
-                                    className={`p-2 rounded-lg transition-colors ${
-                                      refill.is_read
-                                        ? 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200'
-                                        : 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 hover:bg-blue-200'
-                                    }`}
-                                    title={refill.is_read ? 'Mark as unread' : 'Mark as read'}
-                                  >
-                                    <Mail className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed">
-                                    <Mail className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canArchive() ? (
-                                  <button
-                                    onClick={() => toggleArchiveStatus('prescription_refills', refill.id, refill.is_archived)}
-                                    className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900 text-yellow-600 dark:text-yellow-300 hover:bg-yellow-200 transition-colors"
-                                    title={refill.is_archived ? 'Unarchive' : 'Archive'}
-                                  >
-                                    <Archive className="w-4 h-4" />
-                                  </button>
-                                ) : (
-                                  <div className="p-2 rounded-lg bg-gray-200 dark:bg-gray-600 text-gray-400 cursor-not-allowed">
-                                    <Archive className="w-4 h-4" />
-                                  </div>
-                                )}
-                                {canUpdateStatus() ? (
-                                  <select
-                                    value={refill.status || 'pending'}
-                                    onChange={(e) => updateStatus('prescription_refills', refill.id, e.target.value)}
-                                    className="px-2 py-1 rounded-lg text-xs font-medium border border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                  >
-                                    <option value="pending">Pending</option>
-                                    <option value="in-progress">In Progress</option>
-                                    <option value="completed">Completed</option>
-                                    <option value="cancelled">Cancelled</option>
-                                  </select>
-                                ) : (
-                                  <span className="px-2 py-1 rounded-lg text-xs font-medium bg-gray-200 dark:bg-gray-600 text-gray-500">
-                                    {refill.status || 'pending'}
-                                  </span>
-                                )}
-                                {canDelete() ? (
-                                  <button
-                                    onClick={() => deleteRecord('prescription_refills', refill.id)}
-                                    className="p-2 rounded-lg bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300 hover:bg-red-200 transition-colors ml-auto"
-                                  >
-                                    <Trash2 className="w-4 h-5" />
-                                  </button>
-                                ) : (
-                                  <span className="text-gray-400 dark:text-gray-600 ml-auto">—</span>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-
-          </>
         )}
-      </div>
-    </div>
+      </RecordDrawer>
+    </AdminShell>
   );
 }
